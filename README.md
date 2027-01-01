@@ -9,6 +9,7 @@ Live: https://vier-edle-wahrheiten.vercel.app
 - **Entspannung und Achtsamkeit:** je zehn geführte Übungen Progressive Muskelentspannung, Autogenes Training und Achtsamkeit mit dem höheren Selbst
 - **Chanten:** 30 bekannte Pali-Rezitationen mit deutscher Übertragung, Ton zum Mitsprechen und Mālā
 - **Hare-Krishna-Verse:** 22 Mantras und Verse auf Sanskrit mit deutscher Übertragung und Ton (hinduistische Bhakti-Tradition, nicht Lehre des Buddha)
+- **Weisheiten zum Chanten:** 30 kurze Verse zum Loslassen und Glücklichsein, eigene Texte sowie gemeinfreie Zeilen und Mantras mit Quelle, mit Ton
 - **Ayurveda:** Alltagstipps zu Ernährung, Bewegung, Schlaf und Tagesablauf (eigene indische Tradition, nicht Lehre des Buddha)
 - **Gelassenheit:** Übungen für den Umgang mit schwierigen Menschen
 - **Üben:** 127 Weisheitskarten (gemischt oder der Reihe nach), gemischte Fragen, eigene Notizen
@@ -21,7 +22,7 @@ Statische Seite ohne Build-Schritt und ohne externe Abhängigkeiten.
 | --- | --- |
 | `js/content.js` | Lektionen, Fragen, erste Karten |
 | `js/karten.js` | Weitere Weisheitskarten |
-| `js/meditationen.js`, `js/training.js`, `js/chanten.js`, `js/krishna.js`, `js/ayurveda.js`, `js/funde.js` | Texte der übrigen Bereiche |
+| `js/meditationen.js`, `js/training.js`, `js/chanten.js`, `js/krishna.js`, `js/weisheiten.js`, `js/ayurveda.js`, `js/funde.js` | Texte der übrigen Bereiche |
 | `js/natur.js` | Naturgeräusche, im Browser errechnet (Worker), jedes Mal neu gewürfelt |
 | `audio/`, `js/zeiten.js` | Aufnahmen und ihre Zeitmarken; wer Texte ändert, muss die Aufnahme neu erzeugen |
 | `js/art.js` | alle Illustrationen als SVG |
@@ -29,7 +30,7 @@ Statische Seite ohne Build-Schritt und ohne externe Abhängigkeiten.
 | `css/style.css` | Gestaltung |
 | `sw.js` | Offline-Betrieb; bei neuen Dateien die Liste ergänzen |
 
-Eine Sitzung wird im Browser zu einer einzigen Tonspur zusammengesetzt (`spurBau` in `js/app.js`), damit sie im Hintergrund weiterläuft. Dafür müssen `med-`, `krishna-`, `stille-48` und `gong-48` dasselbe Format haben: MP3, 48 kHz, mono, 64 kbit/s konstant, ohne Bit-Reservoir.
+Eine Sitzung wird im Browser zu einer einzigen Tonspur zusammengesetzt (`spurBau` in `js/app.js`), damit sie im Hintergrund weiterläuft. Dafür müssen `med-`, `krishna-`, `weisheit-`, `stille-48` und `gong-48` dasselbe Format haben: MP3, 48 kHz, mono, 64 kbit/s konstant, ohne Bit-Reservoir.
 
 Lokal starten: `python3 -m http.server`
 
