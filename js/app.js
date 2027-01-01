@@ -6,7 +6,7 @@ const main = $('#inhalt');
 const ruhig = matchMedia('(prefers-reduced-motion:reduce)');
 
 /* ---------- Speicher: alles bleibt im Browser ---------- */
-const LEER = { fertig: {}, notizen: {}, falsch: [], faelle: [], plan: {}, minuten: 0, sitzungen: 0, runde: 1, licht: null, ton: true, stimme: false };
+const LEER = { fertig: {}, notizen: {}, falsch: [], faelle: [], plan: {}, minuten: 0, sitzungen: 0, runde: 1, licht: null, ton: true, vorlesen: true, grund: 'Stille', routine: {} };
 let z = { ...LEER };
 try { z = { ...LEER, ...JSON.parse(localStorage.getItem('buddhismus-kurs') || '{}') }; } catch (e) { /* privater Modus */ }
 const sichern = () => { try { localStorage.setItem('buddhismus-kurs', JSON.stringify(z)); return true; } catch (e) { return false; } };
@@ -55,6 +55,39 @@ const summ = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (
 let toastT;
 function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('an'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('an'), 2600); }
 const mische = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+/* ---------- Aufnahmen: Stimme für Meditationen und Pali ---------- */
+const spuren = new Map(), stimmeEl = new Audio(); stimmeEl.preload = 'auto';
+const spurUrl = id => `audio/${id}.mp3?v=${ZEITEN.v}`;
+const lade = id => { if (!spuren.has(id)) spuren.set(id, fetch(spurUrl(id)).then(r => { if (!r.ok) throw r; return r.blob(); }).then(b => URL.createObjectURL(b)).catch(e => { spuren.delete(id); throw e; })); return spuren.get(id); };
+let spielRaf = 0, spielNr = 0;
+const halt = () => { spielNr++; cancelAnimationFrame(spielRaf); stimmeEl.pause(); };
+/* spielt [von, bis] einer Spur, meldet die Zeit und das Ende */
+async function spiel(id, von, bis, { tempo = 1, zeit, ende } = {}) {
+  halt(); const nr = spielNr; const u = await lade(id); if (nr !== spielNr) return;
+  if (stimmeEl.dataset.id !== id) { stimmeEl.src = u; stimmeEl.dataset.id = id; }
+  stimmeEl.playbackRate = tempo; stimmeEl.preservesPitch = true; stimmeEl.currentTime = von; await stimmeEl.play(); if (nr !== spielNr) return;
+  const t = () => { if (nr !== spielNr) return; const c = stimmeEl.currentTime; zeit && zeit(c); if (c >= bis || stimmeEl.ended) { halt(); ende && ende(); return; } if (document.hidden) setTimeout(t, 200); else spielRaf = requestAnimationFrame(t); }; t();
+}
+async function alleSpeichern(k, ids) {
+  k.disabled = true; let n = 0; const c = 'caches' in window ? await caches.open('buddhismus-audio') : null;
+  for (const id of ids) { try { const u = spurUrl(id); if (c && !(await c.match(u))) { const a = await fetch(u); if (a.ok) await c.put(u, a); } n++; } catch (e) { break; } k.textContent = `${n} von ${ids.length} gespeichert`; }
+  k.textContent = n === ids.length ? 'Alle Aufnahmen sind offline verfügbar' : 'Nicht alles geladen. Später noch einmal versuchen.'; if (n < ids.length) k.disabled = false;
+}
+
+/* Sanftes Meeresrauschen, im Gerät erzeugt */
+let meer = null;
+function rauschen(an) {
+  if (!an) { if (meer) { const m = meer; meer = null; m.g.gain.linearRampToValueAtTime(0, ac.currentTime + 2.5); setTimeout(() => { try { m.q.stop(); m.o.stop(); } catch (e) { /* schon aus */ } }, 2700); } return; }
+  if (meer) return;
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); const n = ac.sampleRate * 8, b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0); let l = 0;
+    for (let i = 0; i < n; i++) { l = (l + .02 * (Math.random() * 2 - 1)) / 1.02; d[i] = l * 3.5; } for (let i = 0; i < 9000; i++) { const k = i / 9000; d[i] = d[i] * k + d[n - 9000 + i] * (1 - k); }
+    const q = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(), w = ac.createGain(), o = ac.createOscillator(), og = ac.createGain();
+    q.buffer = b; q.loop = true; q.loopEnd = (n - 9000) / ac.sampleRate; f.type = 'lowpass'; f.frequency.value = 620; w.gain.value = .6; o.frequency.value = .09; og.gain.value = .34; o.connect(og).connect(w.gain);
+    g.gain.setValueAtTime(0, ac.currentTime); g.gain.linearRampToValueAtTime(.34, ac.currentTime + 4); q.connect(f).connect(w).connect(g).connect(ac.destination); q.start(); o.start(); meer = { q, o, g };
+  } catch (e) { /* ohne Rauschen */ }
+}
 
 /* ---------- Wischen: eine Bahn aus Seiten, per Finger, Trackpad, Pfeil oder Taste ---------- */
 function bahn(el, bei, start = 0) {
@@ -166,7 +199,7 @@ const alleFragen = () => KURS.flatMap(k => k.quiz.map((q, i) => [...q, `${k.id}-
 const S = {};
 let D = null;
 /* Ein Kapitel als Stapel von Seiten */
-function deck(seiten, { farbe, start = 0, pfad, voll, name = 'Seite', zurueck = '#/' }) {
+function deck(seiten, { farbe, start = 0, pfad, voll, immer, name = 'Seite', zurueck = '#/' }) {
   const n = seiten.length, viele = n > 16;
   setze(`<div class="deck">${seiten.map(s => `<section class="seite">${s}</section>`).join('')}</div><div class="dleiste" role="group" aria-label="Seiten">${voll ? `<a class="dkn" href="${zurueck}" aria-label="Kapitel schließen">${IC.zu}</a>` : ''}<button class="dkn" aria-label="Vorige Seite">${IC.links}</button>${viele ? '<div class="dzahl" aria-live="polite"></div>' : `<div class="seg">${seiten.map((_, i) => `<button aria-label="${name} ${i + 1} von ${n}"></button>`).join('')}</div>`}<button class="dkn vor" aria-label="Nächste Seite">${IC.rechts}</button></div>`, farbe);
   document.body.classList.add('deckan'); if (voll) document.body.classList.add('voll');
@@ -174,12 +207,12 @@ function deck(seiten, { farbe, start = 0, pfad, voll, name = 'Seite', zurueck = 
   const B = D = bahn($('.deck'), i => {
     v.disabled = !i; w.disabled = i === n - 1; seg.forEach((q, k) => { q.className = k <= i ? 'war' : ''; k === i ? q.setAttribute('aria-current', 'step') : q.removeAttribute('aria-current'); }); if (viele) $('.dzahl').textContent = `${i + 1} von ${n}`;
     if (i && !z.gewischt) { z.gewischt = 1; sichern(); }
-    if (B0) history.replaceState(null, '', pfad + (i ? '/' + (i + 1) : '')); D0 && D0(i);
+    if (B0) history.replaceState(null, '', pfad + (i || immer ? '/' + (i + 1) : '')); D0 && D0(i);
   }, Math.max(0, Math.min(n - 1, start))); var B0 = 1, D0 = null;
   v.onclick = () => B.geh(B.i - 1); w.onclick = () => B.geh(B.i + 1); seg.forEach((q, j) => q.onclick = () => B.geh(j));
   return { ...B, geh: B.geh, set bei(f) { D0 = f; } };
 }
-addEventListener('keydown', e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!d || !D || $('.fest,.sitz') || e.altKey || e.ctrlKey || e.metaKey || e.target.closest('input,textarea,.ziehen')) return; e.preventDefault(); D.geh(D.i + d); });
+addEventListener('keydown', e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!d || !D || $('.fest,.sitz,.menue') || e.altKey || e.ctrlKey || e.metaKey || e.target.closest('input,textarea,.ziehen')) return; e.preventDefault(); D.geh(D.i + d); });
 const wink = () => z.gewischt ? '' : `<p class="wink">${I('<path d="M9 11V5.500a1.500 1.500 0 013 0V11l5.500 1.200a2 2 0 011.500 2.300L18 20h-8l-4-5.500a1.500 1.500 0 012.300-1.900L9 13.500z"/>')}Wisch nach links</p>`;
 const blatt = s => `<div class="spalte">${s}</div>`;
 function setze(html, farbe) { D = null; document.body.classList.remove('deckan', 'voll'); main.innerHTML = html; main.style.setProperty('--hue', farbe || 'var(--robe)'); }
@@ -189,7 +222,7 @@ S.start = () => {
   const blaetter = ruhig.matches ? '' : [8, 24, 63, 82, 94].map((l, i) => `<svg class="fall" style="left:${l}%;--dx:${i % 2 ? -90 : 110}px;animation-duration:${13 + i * 3}s;animation-delay:${-i * 4.3}s" viewBox="-13 -6 26 34" aria-hidden="true"><path d="${BLATT}" fill="${i % 2 ? '#3a6157' : '#5b8a72'}"/></svg>`).join('');
   const k = KARTEN[Math.floor(Date.now() / 864e5) % KARTEN.length];
   setze(`<section class="held"><div class="bild b-breit">${ART.held()}</div><div class="bild b-schmal">${ART.scene('erwachen')}</div>${blaetter}
-    <div class="text"><h1 tabindex="-1">Buddhismus verstehen</h1><p>Zwölf Lektionen zu den Vier Edlen Wahrheiten und dem Achtfachen Pfad. Mit Meditationen und Übungen für schwierige Menschen.</p><div class="reihe"><a class="knopf" href="#/lektion/${alle ? 1 : naechste + 1}">${n && !alle ? 'Weiter mit Lektion ' + (naechste + 1) : alle ? 'Noch einmal von vorn' : 'Kurs beginnen'}</a><a class="knopf still" href="#/meditation">Meditieren</a></div></div></section>
+    <div class="text"><h1 tabindex="-1">Buddhismus verstehen</h1><p>Vierzehn Lektionen zu den Vier Edlen Wahrheiten und dem Achtfachen Pfad. Mit 24 geführten Meditationen, 30 Rezitationen und Übungen für schwierige Menschen.</p><div class="reihe"><a class="knopf" href="#/lektion/${alle ? 1 : naechste + 1}">${n && !alle ? 'Weiter mit Lektion ' + (naechste + 1) : alle ? 'Noch einmal von vorn' : 'Kurs beginnen'}</a><a class="knopf still" href="#/meditation">Meditieren</a></div></div></section>
     <section class="block breit"><div class="kursraster"><div class="mandala-halt">${mandala()}<div class="stand"><b>${n} von ${KURS.length} Blättern</b><span class="klein">${alle ? 'Dein Mandala ist vollendet.' : 'Jede Lektion färbt ein Blatt deines Mandalas.'}${z.runde > 1 ? ` Runde ${z.runde}.` : ''}</span>${alle ? '<p style="margin-top:14px"><button class="knopf" id="los">Mandala loslassen</button></p>' : ''}</div></div>
     <div><h2>Der Weg durch den Kurs</h2><ol class="liste" style="margin-top:14px">${KURS.map((l, i) => `<li class="${z.fertig[l.id] ? 'fertig' : ''}"><a href="#/lektion/${i + 1}" data-i="${i}">${mini(l)}<span><b style="color:var(--tinte)">${i + 1}. ${l.titel}</b>${l.zusatz ? l.zusatz : l.pali}, ${l.min} Minuten</span><span class="haken">${z.fertig[l.id] ? IC.haken : IC.kreis}<span class="sr">${z.fertig[l.id] ? 'abgeschlossen' : 'offen'}</span></span></a></li>`).join('')}</ol></div></div></section>
     <section class="impuls block"><div class="breit zeig"><blockquote>${k[0]}</blockquote><p class="klein">${k[1]}</p><p>${k[2]}</p></div></section>
@@ -213,12 +246,12 @@ S.lektion = (nr, seite) => {
   $('#ab').onclick = () => { const neu = !z.fertig[k.id]; z.fertig[k.id] = 1; sichern(); if (neu) fest(i); else location.hash = i < KURS.length - 1 ? `#/lektion/${nr + 1}` : '#/'; };
 };
 
-function dialog(el) { const alt = document.activeElement; document.body.append(el); document.body.style.overflow = 'hidden'; $$('main,nav,.kopf').forEach(x => x.inert = true); return () => { el.remove(); document.body.style.overflow = ''; $$('main,nav,.kopf').forEach(x => x.inert = false); alt && alt.isConnected && alt.focus({ preventScroll: true }); }; }
+function dialog(el) { const alt = document.activeElement; document.body.append(el); document.body.style.overflow = 'hidden'; $$('main,.nav,.kopf').forEach(x => x.inert = true); return () => { el.remove(); document.body.style.overflow = ''; $$('main,.nav,.kopf').forEach(x => x.inert = false); alt && alt.isConnected && alt.focus({ preventScroll: true }); }; }
 
 function fest(i) {
   const k = KURS[i], n = KURS.filter(x => z.fertig[x.id]).length, alle = n === KURS.length, d = document.createElement('div');
   d.className = 'fest'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-label', 'Lektion abgeschlossen');
-  d.innerHTML = `<div>${mandala(i, false)}<h2>${alle ? 'Dein Mandala ist vollendet' : 'Ein neues Blatt'}</h2><p>${alle ? 'Alle zwölf Lektionen. In tibetischen Klöstern streut man Mandalas über Tage oder Wochen aus farbigem Sand und fegt sie danach zusammen. Magst du deines loslassen?' : `„${k.titel}“ ist abgeschlossen. ${n} von ${KURS.length} Blättern haben Farbe.`}</p><div class="reihe">${alle ? '<a class="knopf" id="w" href="#/">Mandala ansehen</a>' : `<a class="knopf" id="w" href="#/lektion/${(KURS.findIndex((x, j) => j > i && !z.fertig[x.id]) + 1) || KURS.findIndex(x => !z.fertig[x.id]) + 1}">Nächste Lektion</a><a class="knopf still" style="color:#ffe3bb;box-shadow:inset 0 0 0 2px #ffe3bb99" href="#/">Zur Übersicht</a>`}</div></div>`;
+  d.innerHTML = `<div>${mandala(i, false)}<h2>${alle ? 'Dein Mandala ist vollendet' : 'Ein neues Blatt'}</h2><p>${alle ? 'Alle vierzehn Lektionen. In tibetischen Klöstern streut man Mandalas über Tage oder Wochen aus farbigem Sand und fegt sie danach zusammen. Magst du deines loslassen?' : `„${k.titel}“ ist abgeschlossen. ${n} von ${KURS.length} Blättern haben Farbe.`}</p><div class="reihe">${alle ? '<a class="knopf" id="w" href="#/">Mandala ansehen</a>' : `<a class="knopf" id="w" href="#/lektion/${(KURS.findIndex((x, j) => j > i && !z.fertig[x.id]) + 1) || KURS.findIndex(x => !z.fertig[x.id]) + 1}">Nächste Lektion</a><a class="knopf still" style="color:#ffe3bb;box-shadow:inset 0 0 0 2px #ffe3bb99" href="#/">Zur Übersicht</a>`}</div></div>`;
   const weg = dialog(d); klang(); summ([20, 80, 30]); $$('a', d).forEach(a => a.onclick = weg); $('#w', d).focus(); d.onkeydown = e => { if (e.key === 'Escape') weg(); };
 }
 
@@ -243,8 +276,10 @@ function loslassen() {
 S.meditation = id => {
   document.title = 'Meditieren | Buddhismus verstehen';
   setze(`<div class="kopfbild">${ART.scene('sammlung')}</div><div class="breit"><header class="lkopf"><div class="deva"><span lang="pi-Deva">भावना</span><span lang="pi">Bhāvanā</span></div><h1 tabindex="-1">Meditieren</h1><p class="lead spalte" style="margin-inline:0">Bhāvanā heißt „entfalten“. Such dir eine Übung aus, setz dich hin und lass dich begleiten.</p><p class="klein">${z.sitzungen ? `Bisher ${z.sitzungen} ${z.sitzungen === 1 ? 'Sitzung' : 'Sitzungen'}, zusammen ${z.minuten} Minuten.` : 'Noch keine Sitzung. Zwei Minuten reichen für den Anfang.'}</p></header>
-    <div class="medliste" style="margin:20px 0 50px">${MEDITATIONEN.map(m => `<a class="med zeig" href="#/meditation/${m.id}"><span class="rund" style="background:${m.farbe}">${lotus()}</span><span><b>${m.titel}</b><span class="klein">${m.kurz} ${m.minuten[0]} bis ${m.minuten[m.minuten.length - 1]} Minuten.</span></span></a>`).join('')}</div>
+    ${MEDGRUPPEN.map(([g, n]) => `<section class="mgr"><h2>${n}</h2><div class="medliste">${MEDITATIONEN.filter(m => m.g === g).map(m => `<a class="med" href="#/meditation/${m.id}"><span class="rund" style="background:${m.farbe}">${lotus()}</span><span><b>${m.titel}</b><span class="klein">${m.kurz} ${m.minuten[0]} bis ${m.minuten[m.minuten.length - 1]} Minuten.</span></span></a>`).join('')}</div></section>`).join('')}
+    <p style="margin:0 0 40px"><button class="knopf still" id="off">Alle Stimmen offline speichern</button></p>
     <div class="grenze spalte" style="margin-inline:0"><h3>Wenn es zu viel wird</h3><p>Meditation kann alte Gefühle hochholen. Öffne dann die Augen, steh auf und trink etwas Kaltes. Bei einer Traumatisierung oder psychischen Erkrankung sprich vorher mit einer Fachperson.</p></div></div>`, '#1f5a70');
+  $('#off').onclick = e => alleSpeichern(e.target, MEDITATIONEN.map(m => 'med-' + m.id));
   const m = MEDITATIONEN.find(x => x.id === id); if (m) sitzung(m);
 };
 
@@ -255,27 +290,28 @@ function sitzung(m) {
   const perlen = Array.from({ length: N }, (_, i) => { const a = (i + .5) / N * Math.PI * 2 - Math.PI / 2; return `<circle class="perle" cx="${(Math.cos(a) * 176).toFixed(1)}" cy="${(Math.sin(a) * 176).toFixed(1)}" r="11" fill="#ffffff2b"/>`; }).join('');
   d.innerHTML = `<div class="oben"><button class="x">${IC.zu}Beenden</button><div class="reihe" style="gap:0"><button class="st"></button><button class="to"></button></div></div><svg class="mala" viewBox="-205 -205 410 440" aria-hidden="true"><circle r="176" fill="none" stroke="#ffffff33" stroke-width="2"/>${perlen}<path d="M0,-176" /><g transform="translate(0 192)"><circle r="15" fill="#f29a3c"/><path d="M-7,13L-11,42M0,15V44M7,13L11,42" stroke="#f29a3c" stroke-width="4" stroke-linecap="round"/></g><g transform="translate(0 34)"><g class="atmen"><circle cy="-34" r="122" fill="#fff" opacity=".07"/><circle cy="-34" r="94" fill="#fff" opacity=".07"/>${ART.lotus(1.12)}</g></g></svg><div class="mitte" style="display:grid;justify-items:center;gap:14px"></div>`;
   const mitte = $('.mitte', d), weg = dialog(d), ps = $$('.perle', d); let min = m.minuten[0], lauft = false, zeit = 0, letzte = 0, raf, schritt = -1, lock = null, schluss = false;
-  const stimmeDa = 'speechSynthesis' in window;
-  const sag = t => { if (!z.stimme || !stimmeDa) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'de-DE'; u.rate = .82; u.pitch = .9; const v = speechSynthesis.getVoices().find(v => v.lang.startsWith('de')); if (v) u.voice = v; speechSynthesis.speak(u); };
-  const knoepfe = () => { $('.to', d).innerHTML = z.ton ? IC.ton + 'Klang an' : IC.stumm + 'Klang aus'; $('.st', d).innerHTML = stimmeDa ? IC.stimme + (z.stimme ? 'Stimme an' : 'Stimme aus') : ''; $('.st', d).hidden = !stimmeDa; };
+  const Z = ZEITEN['med-' + m.id] || [], spur = 'med-' + m.id; lade(spur).catch(() => {});
+  let dauer = [], ges = 0; const plane = () => { const su = m.schritte.reduce((a, x) => a + x[0], 0); dauer = m.schritte.map((x, i) => Math.max(x[0] / su * min * 60, Z[i] ? Z[i][1] - Z[i][0] + 2.5 : 0)); ges = dauer.reduce((a, x) => a + x, 0); };
+  const sag = i => { if (!z.vorlesen || !Z[i]) return; spiel(spur, Z[i][0], Z[i][1]).catch(() => { if (!schluss && !navigator.onLine) toast('Die Stimme ist offline noch nicht gespeichert'); }); };
+  const knoepfe = () => { $('.to', d).innerHTML = z.ton ? IC.ton + 'Klang an' : IC.stumm + 'Klang aus'; $('.st', d).innerHTML = IC.stimme + (z.vorlesen ? 'Stimme an' : 'Stimme aus'); };
   const wach = async () => { try { lock = await navigator.wakeLock?.request('screen'); } catch (e) { /* nicht erlaubt */ } };
-  const aufraeumen = () => { schluss = true; lauft = false; cancelAnimationFrame(raf); if (stimmeDa) speechSynthesis.cancel(); lock?.release?.().catch(() => {}); document.removeEventListener('visibilitychange', sicht); weg(); sitzungZu = null; };
+  const aufraeumen = () => { schluss = true; lauft = false; cancelAnimationFrame(raf); halt(); rauschen(false); lock?.release?.().catch(() => {}); document.removeEventListener('visibilitychange', sicht); weg(); sitzungZu = null; };
   const sicht = () => { if (!document.hidden && lauft) wach(); }; document.addEventListener('visibilitychange', sicht);
   sitzungZu = aufraeumen; const raus = () => { aufraeumen(); history.replaceState(null, '', '#/meditation'); S.meditation(); };
   $('.x', d).onclick = raus; d.onkeydown = e => { if (e.key === 'Escape') raus(); };
-  $('.to', d).onclick = () => { z.ton = !z.ton; sichern(); knoepfe(); if (z.ton) klang(); }; $('.st', d).onclick = () => { z.stimme = !z.stimme; sichern(); knoepfe(); z.stimme ? sag(schritt >= 0 ? m.schritte[schritt][1] : 'Die Stimme ist an.') : speechSynthesis.cancel(); }; knoepfe();
-  const vor = () => { mitte.innerHTML = `<h2 style="text-align:center">${m.titel}</h2><p>${m.hinweis || m.kurz}</p><div class="reihe" role="group" aria-label="Dauer">${m.minuten.map(x => `<button class="chip" aria-pressed="${x === min}">${x} Minuten</button>`).join('')}</div><button class="knopf kn">Beginnen</button>`; $$('.chip', mitte).forEach((c, i) => c.onclick = () => { min = m.minuten[i]; $$('.chip', mitte).forEach((e, j) => e.setAttribute('aria-pressed', i === j)); }); $('.kn', mitte).onclick = los; $('.kn', mitte).focus({ preventScroll: true }); };
-  const los = () => { klang(); wach(); mitte.innerHTML = `<div class="ich"></div><div class="ansage" aria-live="polite"></div><button class="knopf kn">Pause</button>`; $('.kn', mitte).onclick = () => { lauft = !lauft; d.classList.toggle('pause', !lauft); $('.kn', mitte).textContent = lauft ? 'Pause' : 'Weiter'; if (lauft) { letzte = performance.now(); raf = requestAnimationFrame(tick); } else if (stimmeDa) speechSynthesis.cancel(); }; const a = $('.atmen', d); a.style.animation = 'none'; a.getBoundingClientRect(); a.style.animation = ''; lauft = true; letzte = performance.now(); raf = requestAnimationFrame(tick); };
-  const summe = m.schritte.reduce((a, s) => a + s[0], 0);
+  $('.to', d).onclick = () => { z.ton = !z.ton; sichern(); knoepfe(); if (z.ton) klang(); }; $('.st', d).onclick = () => { z.vorlesen = !z.vorlesen; sichern(); knoepfe(); if (!z.vorlesen) halt(); else if (lauft && schritt >= 0) sag(schritt); }; knoepfe();
+  const vor = () => { mitte.innerHTML = `<h2 style="text-align:center">${m.titel}</h2><p>${m.hinweis || m.kurz}</p><div class="reihe" role="group" aria-label="Dauer">${m.minuten.map(x => `<button class="chip" aria-pressed="${x === min}">${x} Minuten</button>`).join('')}</div><div class="reihe" role="group" aria-label="Hintergrund">${['Stille', 'Meeresrauschen'].map(x => `<button class="chip gr" aria-pressed="${x === z.grund}">${x}</button>`).join('')}</div><button class="knopf kn">Beginnen</button>`; $$('.gr', mitte).forEach(c => c.onclick = () => { z.grund = c.textContent; sichern(); $$('.gr', mitte).forEach(e => e.setAttribute('aria-pressed', e === c)); }); $$('.chip:not(.gr)', mitte).forEach((c, i) => c.onclick = () => { min = m.minuten[i]; $$('.chip:not(.gr)', mitte).forEach((e, j) => e.setAttribute('aria-pressed', i === j)); }); $('.kn', mitte).onclick = los; $('.kn', mitte).focus({ preventScroll: true }); };
+  const los = () => { plane(); klang(); wach(); if (z.grund === 'Meeresrauschen') rauschen(true); if (m.schlaf) d.classList.add('schlaf'); mitte.innerHTML = `<div class="ich"></div><div class="ansage" aria-live="polite"></div><button class="knopf kn">Pause</button>`; $('.kn', mitte).onclick = () => { lauft = !lauft; d.classList.toggle('pause', !lauft); $('.kn', mitte).textContent = lauft ? 'Pause' : 'Weiter'; if (lauft) { letzte = performance.now(); raf = requestAnimationFrame(tick); if (z.vorlesen && schritt >= 0 && Z[schritt] && stimmeEl.currentTime < Z[schritt][1] - .3) sag(schritt); } else halt(); }; const a = $('.atmen', d); a.style.animation = 'none'; a.getBoundingClientRect(); a.style.animation = ''; lauft = true; letzte = performance.now(); raf = requestAnimationFrame(tick); };
   const tick = t => {
-    if (!lauft || schluss) return; zeit += (t - letzte) / 1000; letzte = t; const ges = min * 60, an = Math.min(1, zeit / ges);
+    if (!lauft || schluss) return; zeit += (t - letzte) / 1000; letzte = t; const an = Math.min(1, zeit / ges);
     ps.forEach((p, i) => { const on = i < Math.floor(an * N + .001); p.setAttribute('fill', on ? '#f2b35c' : '#ffffff2b'); });
-    let s = 0, acc = 0; for (; s < m.schritte.length - 1; s++) { acc += m.schritte[s][0]; if (an * summe < acc) break; }
-    if (s !== schritt) { schritt = s; $('.ansage', mitte).innerHTML = `<span>${m.schritte[s][1]}</span>`; sag(m.schritte[s][1]); }
+    let s = 0, acc = 0; for (; s < dauer.length - 1; s++) { acc += dauer[s]; if (zeit < acc) break; }
+    if (s !== schritt) { schritt = s; $('.ansage', mitte).innerHTML = `<span>${m.schritte[s][1]}</span>`; schritt ? sag(s) : setTimeout(() => lauft && schritt === 0 && sag(0), 2500); }
+    if (m.schlaf) d.style.filter = `brightness(${1 - Math.min(.8, an)})`;
     if (m.atem) { const i = zeit % 10 < 4 ? 'einatmen' : 'ausatmen'; if ($('.ich', mitte).textContent !== i) $('.ich', mitte).textContent = i; }
     if (an >= 1) return fertig(); raf = requestAnimationFrame(tick);
   };
-  const fertig = () => { lauft = false; klang(true); z.sitzungen++; z.minuten += min; sichern(); lock?.release?.().catch(() => {}); ps.forEach(p => p.setAttribute('fill', '#f2b35c')); mitte.innerHTML = `<h2>Danke fürs Sitzen</h2><p>${min} Minuten. Bleib noch einen Atemzug, bevor du aufstehst.</p><button class="knopf kn">Fertig</button>`; $('.kn', mitte).onclick = raus; $('.kn', mitte).focus({ preventScroll: true }); };
+  const fertig = () => { lauft = false; if (m.schlaf) rauschen(false); else klang(true); z.sitzungen++; z.minuten += min; sichern(); lock?.release?.().catch(() => {}); ps.forEach(p => p.setAttribute('fill', '#f2b35c')); mitte.innerHTML = m.schlaf ? `<button class="knopf kn still">Schließen</button>` : `<h2>Danke fürs Sitzen</h2><p>${min} Minuten. Bleib noch einen Atemzug, bevor du aufstehst.</p><button class="knopf kn">Fertig</button>`; $('.kn', mitte).onclick = raus; $('.kn', mitte).focus({ preventScroll: true }); };
   vor();
 }
 
@@ -377,6 +413,80 @@ S.ueben = seite => {
   if (no.length) $('#exp').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([no.map(([k]) => `${k.titel}\n${k.teile.find(t => t.frage).frage}\n\n${z.notizen[k.id]}\n`).join('\n----\n\n')], { type: 'text/plain;charset=utf-8' })); a.download = 'buddhismus-notizen.txt'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
 };
 
+/* ---------- Chanten ---------- */
+const perlenkranz = n => Array.from({ length: n }, (_, i) => { const a = i / n * Math.PI * 2 - Math.PI / 2; return `<circle class="cp" cx="${(Math.cos(a) * 84).toFixed(1)}" cy="${(Math.sin(a) * 84).toFixed(1)}" r="${n > 9 ? 6.5 : 9}"/>`; }).join('');
+S.chanten = nr => {
+  document.title = 'Chanten | Buddhismus verstehen'; if (nr && CHANTS[nr - 1]) return chant(nr - 1);
+  setze(`<div class="kopfbild">${ART.scene('chanten')}</div><div class="breit"><header class="lkopf"><div class="deva"><span lang="pi-Deva">परित्त</span><span lang="pi">Paritta</span></div><h1 tabindex="-1">Chanten</h1><p class="lead spalte" style="margin-inline:0">Die 30 bekanntesten Mantras und Schutzverse auf Pali. Hör zu, lies mit, sprich nach. Das Herz versteht schneller als der Kopf.</p><p><a class="knopf" href="#/chanten/1">Mit Namo Tassa beginnen</a></p></header>
+    ${CHANTGRUPPEN.map(([g, n]) => `<section class="mgr"><h2>${n}</h2><div class="medliste">${CHANTS.map((c, i) => [c, i]).filter(([c]) => c.g === g).map(([c, i]) => `<a class="med chk" href="#/chanten/${i + 1}"><span class="cnr">${i + 1}</span><span><b lang="pi">${c.titel}</b><span class="klein">${c.de}</span></span></a>`).join('')}</div></section>`).join('')}
+    <section class="mgr"><h2>So klingt Pali</h2><p class="spalte" style="margin-inline:0">Pali liest sich fast, wie man es schreibt. Tippe auf ein Beispiel, um es zu hören.</p><div class="laute">${LAUTE.map((l, i) => `<button class="laut" data-l="${i}"><b lang="pi">${l[0]}</b><span>${l[1]}</span><i lang="pi">${l[2]}</i></button>`).join('')}</div></section>
+    <section class="mgr spalte" style="margin-inline:0"><h2>Warum chanten?</h2><p>Jahrhundertelang war Rezitieren die einzige Art, die Lehre zu bewahren. Bis heute beginnt und endet der Tag im Kloster damit. Der gleichmäßige Atem beruhigt, die Worte geben dem Geist einen Platz zum Ausruhen.</p><p>Du musst nicht schön singen und nichts glauben. Ein gleichmäßiger Ton genügt.</p><p class="klein">Die Pali-Stimme ist am Computer erzeugt und folgt den Pali-Lauten. Im Kloster klingt es getragener, und jedes Land hat seine eigene Melodie.</p><p><button class="knopf still" id="off">Alle Aufnahmen offline speichern</button></p></section></div>`, '#8a3f5c');
+  $$('.laut').forEach(b => b.onclick = () => { const Z = ZEITEN.laute[b.dataset.l]; $$('.laut').forEach(x => x.classList.toggle('an', x === b)); spiel('laute', ...Z, { ende: () => b.classList.remove('an') }).catch(() => toast('Ton konnte nicht geladen werden')); });
+  $('#off').onclick = e => alleSpeichern(e.target, ['laute', ...CHANTS.map(c => 'chant-' + c.id)]);
+};
+function chant(start) {
+  let tempo = 1;
+  const d = deck(CHANTS.map((c, i) => `<div class="spalte chant" data-c="${i}"><header><p class="klein">${CHANTGRUPPEN.find(g => g[0] === c.g)[1]}</p><h2 lang="pi">${c.titel}</h2><p class="cde">${c.de}</p><p class="klein">${c.wann}</p></header>
+    <div class="cspiel"><button class="cplay" aria-label="Abspielen"><svg viewBox="-96 -96 192 192" aria-hidden="true"><g class="cperlen"></g><circle r="62" fill="var(--hue)"/><path class="ic" d="M-16,-26L30,0L-16,26Z" fill="#fff"/></svg></button><div><div class="reihe" role="group" aria-label="Wiederholungen">${[1, 3, 9, 27].map(n => `<button class="chip" data-n="${n}" aria-pressed="${n === (c.mal || 1)}">${n}×</button>`).join('')}</div><button class="chip" data-tempo aria-pressed="false">Langsam zum Mitsprechen</button></div></div>
+    <ol class="czeilen">${c.z.map((z, j) => `<li><button data-z="${j}"><span class="pi" lang="pi">${z[0]}</span><span class="dt">${z[1]}</span></button></li>`).join('')}</ol><p class="klein">Tippe auf eine Zeile, um nur sie zu hören. Quelle: ${c.quelle}.</p></div>`), { farbe: '#8a3f5c', start, pfad: '#/chanten', voll: true, immer: true, zurueck: '#/chanten', name: 'Rezitation' });
+  $$('.chant').forEach((el, i) => {
+    const c = CHANTS[i], id = 'chant-' + c.id, Z = ZEITEN[id], zl = $$('[data-z]', el), ic = $('.ic', el), P = $('.cplay', el); let n = c.mal || 1, runde = 0, an = false, akt = -1;
+    const perlen = () => { $('.cperlen', el).innerHTML = perlenkranz(n); mal(); }, mal = () => $$('.cp', el).forEach((p, k) => p.classList.toggle('voll', k < runde));
+    const zeile = j => { if (j === akt) return; akt = j; zl.forEach((b, k) => b.classList.toggle('an', k === j)); if (j >= 0) { const r = zl[j].getBoundingClientRect(), s = el.parentElement.getBoundingClientRect(); if (r.bottom > s.bottom - 30 || r.top < s.top + 10) zl[j].scrollIntoView({ block: 'center', behavior: ruhig.matches ? 'auto' : 'smooth' }); } };
+    const zeig = () => { ic.setAttribute('d', an ? 'M-20,-24H-6V24H-20ZM6,-24H20V24H6Z' : 'M-16,-26L30,0L-16,26Z'); P.setAttribute('aria-label', an ? 'Anhalten' : 'Abspielen'); };
+    const aus = () => { an = false; zeile(-1); zeig(); }; el.aus = aus;
+    const los = () => { an = true; zeig(); spiel(id, Z[0][0], Z[Z.length - 1][1] + .5, { tempo, zeit: t => zeile(Z.findIndex(q => t >= q[0] - .1 && t <= q[1] + .25)), ende: () => { runde++; mal(); summ(12); if (runde < n) setTimeout(() => an && los(), 700); else { klang(); aus(); } } }).catch(() => { aus(); toast('Ton konnte nicht geladen werden'); }); };
+    P.onclick = () => { if (an) { halt(); aus(); } else { if (runde >= n) runde = 0; mal(); los(); } };
+    zl.forEach((b, j) => b.onclick = () => { an = false; zeig(); spiel(id, Z[j][0], Z[j][1] + .15, { tempo, zeit: () => zeile(j), ende: () => zeile(-1) }).catch(() => toast('Ton konnte nicht geladen werden')); });
+    $$('[data-n]', el).forEach(b => b.onclick = () => { n = +b.dataset.n; runde = 0; $$('[data-n]', el).forEach(x => x.setAttribute('aria-pressed', x === b)); perlen(); });
+    $('[data-tempo]', el).onclick = () => { tempo = tempo === 1 ? .72 : 1; stimmeEl.playbackRate = tempo; $$('[data-tempo]').forEach(b => b.setAttribute('aria-pressed', tempo !== 1)); }; perlen();
+  });
+  const laden = i => lade('chant-' + CHANTS[i].id).catch(() => {}); laden(start);
+  d.bei = i => { halt(); $$('.chant').forEach(e => e.aus()); laden(i); };
+}
+
+/* ---------- Ayurveda ---------- */
+S.ayurveda = seite => {
+  document.title = 'Ayurveda | Buddhismus verstehen'; const heute = new Date().toLocaleDateString('sv-SE'); if (z.routine.tag !== heute) z.routine = { tag: heute };
+  deck([`<div class="kopfbild">${ART.scene('ayurveda')}</div><div class="spalte"><header class="lkopf"><div class="deva"><span lang="sa">आयुर्वेद</span><span lang="sa">Āyurveda</span></div><h1 tabindex="-1">Gesund leben mit Ayurveda</h1><p class="lead">„Das Wissen vom langen Leben“ ist eine eigene indische Heiltradition, kein Teil der Lehre Buddhas. Beide teilen eine Idee: Das gute Maß liegt in der Mitte.</p></header>${wink()}</div>`,
+    blatt(`<div class="teil zeig"><h2>Drei Kräfte</h2><p>Ayurveda beschreibt Menschen mit drei Doshas. Jeder trägt alle drei in sich, nur gemischt. Nimm sie als Bild, um dich zu beobachten, nicht als Diagnose.</p><div class="karten k3">${Object.values(DOSHA).map(x => `<button class="karte" aria-pressed="false" style="--hue:${x[2]}"><span><i class="v">${rad('#fff')}<b>${x[0]}</b><small>${x[1]}</small></i><i class="h" aria-hidden="true">${x[3]}</i></span></button>`).join('')}</div></div>`),
+    blatt('<div class="teil zeig"><h2>Was ist gerade stark bei dir?</h2><p>Fünf Fragen zu den letzten Tagen.</p><div class="tool" id="dt"></div></div>'),
+    blatt('<div class="teil zeig"><h2>Essen</h2><div data-e></div></div>'),
+    blatt(`<div class="teil zeig"><h2>Sechs Geschmäcker</h2><p>Ayurveda empfiehlt, dass jeder in einer Hauptmahlzeit vorkommt, und sei es als Prise.</p><div class="karten">${GESCHMACK.map(g => `<button class="karte" aria-pressed="false"><span><i class="v">${rad('#fff')}<b>${g[0]}</b><small>${g[1]}</small></i><i class="h" aria-hidden="true">${g[2]}</i></span></button>`).join('')}</div></div>`),
+    blatt('<div class="teil zeig"><h2>Bewegung</h2><div data-b></div></div>'),
+    blatt('<div class="teil zeig"><h2>Schlaf und Ruhe</h2><ul><li><b>Gleiche Zeiten.</b> Der Körper mag Rhythmus mehr als Wochenendausschlafen.</li><li><b>Licht runter.</b> Eine Stunde vorher warmes Licht und kein Nachrichtenlesen.</li><li><b>Warme Füße.</b> Ein Fußbad oder eingeölte Füße helfen vielen beim Einschlafen.</li><li><b>Kühl und dunkel.</b> Das Schlafzimmer, nicht das Bett.</li></ul><p>Dazu passt eine Meditation: <a href="#/meditation/einschlafen">Sanft einschlafen</a> oder <a href="#/meditation/abend">Den Tag ablegen</a>.</p></div>'),
+    blatt(`<div class="teil zeig"><h2>Dein Tag heute</h2><p>Dinacaryā heißt der ayurvedische Tageslauf. Hak ab, was heute gelungen ist. Zwei Dinge reichen völlig.</p><ol class="plan">${ROUTINE.map((p, i) => `<li><button class="blatt" aria-pressed="${!!z.routine[i]}" aria-label="${p[1]} erledigt"><svg viewBox="-13 -7 26 36"><path d="${BLATT}" fill="currentColor"/></svg></button><div><span class="klein">${p[0]}</span><h3>${p[1]}</h3><p style="margin:.2em 0 0">${p[2]}</p></div></li>`).join('')}</ol></div>`),
+    blatt('<div class="teil zeig"><h2>Der König, der zu viel aß</h2><p>König Pasenadi keuchte nach einer riesigen Mahlzeit zum Buddha. Der sagte ihm einen Vers: Wer achtsam ist und beim Essen sein Maß kennt, dem werden die Beschwerden weniger, er altert langsamer und bleibt länger gesund.</p><p>Der König ließ ihn sich bei jedem Essen vorsagen. Nach und nach genügte ihm ein Topf Reis, und er wurde schlank und munter. (SN 3.13)</p><div class="frage"><p style="margin:0;font:400 1.5rem/1.28 var(--titel)">Woran merkst du, dass du genug hast, bevor der Teller leer ist?</p></div></div>'),
+    blatt('<div class="teil zeig"><h2>Gut einkaufen</h2><ul><li><b>Gewürze aus der Küche</b> wie Ingwer, Kreuzkümmel, Fenchel und Kurkuma sind in normalen Mengen ein einfacher Anfang.</li><li><b>Pulver und Pillen</b> sind etwas anderes. In manchen ayurvedischen Präparaten aus dem Internet wurden Blei, Quecksilber oder Arsen gefunden. Kauf nur geprüfte Ware oder lass sie weg.</li><li><b>Wer Medikamente nimmt oder schwanger ist,</b> fragt vor Kräuterkuren in der Apotheke oder Praxis nach. Kurkuma-Kapseln zum Beispiel vertragen sich nicht mit jedem Blutverdünner.</li></ul><p>Der wichtigste Tipp kostet nichts: langsam essen, täglich gehen, genug schlafen.</p></div>')
+  ], { farbe: '#3a7a4c', start: +seite ? seite - 1 : 0, pfad: '#/ayurveda' });
+  $$('.karte').forEach(k => k.onclick = () => { const o = k.getAttribute('aria-pressed') !== 'true'; k.setAttribute('aria-pressed', o); $('.h', k).setAttribute('aria-hidden', !o); $('.v', k).setAttribute('aria-hidden', o); });
+  T.stationen($('[data-e]'), { items: [['Warm und frisch', 'Die Grundregel', 'Gekochtes ist leichter zu verdauen als Kaltes aus dem Kühlschrank, sagt Ayurveda. Probier eine Woche lang ein warmes Frühstück, etwa Haferbrei mit Zimt.'], ['Mittags groß, abends klein', 'Die Uhrzeit', 'Zur Mittagszeit gilt das Verdauungsfeuer, Agni, als am stärksten. Ein leichtes, frühes Abendessen tut auch dem Schlaf gut.'], ['Nicht ganz voll', 'Die Menge', 'Der alte Rat: den Magen zur Hälfte mit Essen füllen, zu einem Viertel mit Flüssigkeit, und ein Viertel frei lassen.'], ['Erst Hunger, dann Essen', 'Der Abstand', 'Warte, bis die letzte Mahlzeit verdaut ist. Oft ist der Hunger zwischendurch nur Langeweile oder Durst.'], ['Kicharī', 'Ein Rezept', 'Reis und gelbe Mungbohnen zu gleichen Teilen weich kochen. Kreuzkümmel, Ingwer und Kurkuma in etwas Ghee oder Öl anrösten und unterrühren. Salz, Zitrone, fertig.'], ['Achtsam', 'Die Verbindung zum Buddha', 'Eine Mahlzeit am Tag ohne Bildschirm und ohne Gespräch. Die ersten drei Bissen ganz langsam.']] });
+  T.reiter($('[data-b]'), { items: [['Jeden Tag', '<p><b>Bis zur halben Kraft.</b> So lautet die ayurvedische Faustregel: Hör auf, wenn du durch den Mund atmen musst und die Stirn feucht wird. Lieber täglich zwanzig Minuten als einmal die Woche bis zum Umfallen.</p>'], ['Nach dem Essen', '<p><b>Geh zehn Minuten.</b> Ein kurzer Spaziergang nach der Mahlzeit hilft der Verdauung und dämpft den Anstieg des Blutzuckers. Das ist auch in Studien gut belegt.</p>'], ['Yoga', '<p><b>Drei Haltungen für den Morgen.</b> Katze und Kuh im Vierfüßlerstand, die sanfte Vorbeuge im Stehen, die Kindshaltung. Je fünf Atemzüge, ohne Ehrgeiz.</p>'], ['Gehmeditation', '<p><b>Bewegung und Stille zugleich.</b> Auch der Buddha lobte das Gehen: Es mache ausdauernd, halte gesund und helfe der Verdauung (AN 5.29). <a href="#/meditation/gehen">Gehen wie ein Mönch</a></p>']] });
+  $$('.blatt').forEach((b, i) => b.onclick = () => { z.routine[i] = !z.routine[i]; b.setAttribute('aria-pressed', z.routine[i]); sichern(); if (z.routine[i]) summ(20); });
+  const dt = $('#dt'), test = () => {
+    const p = { vata: 0, pitta: 0, kapha: 0 }; dt.innerHTML = '<div class="slb"></div>'; const B = bahn($('.slb', dt));
+    const fr = i => {
+      if (i >= DTEST.length) { const k = Object.keys(p).sort((a, b) => p[b] - p[a])[0], x = DOSHA[k], s = B.dazu(`<p class="klein">Gerade stark</p><h3 style="font-size:1.8rem">${x[0]}</h3><p>${x[3]}</p><ul>${x[4].map(t => `<li>${t}</li>`).join('')}</ul><p><a href="${x[5]}">Dazu passt: ${x[6]}</a></p><button class="chip">Noch einmal</button>`); $('button', s).onclick = test; return; }
+      const s = B.dazu(`<p class="klein">Frage ${i + 1} von ${DTEST.length}</p><p class="quizfrage">${DTEST[i][0]}</p>${DTEST[i][1].map(a => `<button class="wahl">${a}</button>`).join('')}`); if (!i) s.inert = false;
+      $$('.wahl', s).forEach((b, j) => b.onclick = () => { $$('.wahl', s).forEach(c => c.disabled = true); b.classList.add('gut'); p[Object.keys(p)[j]]++; fr(i + 1); setTimeout(() => B.geh(i + 1), 250); });
+    }; fr(0);
+  }; test();
+};
+
+/* ---------- Burger-Menü ---------- */
+function menue() {
+  const d = document.createElement('div'); d.className = 'menue'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-label', 'Menü');
+  const hier = '#/' + location.hash.split('/').slice(1, 3).filter(Boolean).join('/'), ort = h => `href="${h}"${h === hier ? ' aria-current="page"' : ''}`;
+  const auf = (titel, h, unter, offen) => unter ? `<details ${offen ? 'open' : ''}><summary>${titel}</summary><div>${h ? `<a ${ort(h)}>Übersicht</a>` : ''}${unter.map(([t, l]) => `<a ${ort(l)}>${t}</a>`).join('')}</div></details>` : `<a class="mh" ${ort(h)}>${titel}</a>`; const a = location.hash.split('/')[1] || '';
+  d.innerHTML = `<nav class="mpanel" aria-label="Menü"><div class="mkopf"><b>Menü</b><button class="dkn" aria-label="Menü schließen">${IC.zu}</button></div>
+    ${auf('Startseite', '#/')}${auf('Kurs: 14 Lektionen', '', KURS.map((k, i) => [`${i + 1}. ${k.titel}`, `#/lektion/${i + 1}`]), a === 'lektion' || !a)}${auf('Meditieren', '#/meditation', MEDITATIONEN.map(m => [m.titel, '#/meditation/' + m.id]), a === 'meditation')}${auf('Chanten und Mantras', '#/chanten', CHANTS.map((c, i) => [`${c.titel}<small>${c.de}</small>`, `#/chanten/${i + 1}`]), a === 'chanten')}${auf('Gelassenheit', '#/gelassenheit', [['Situation durcharbeiten', '#/gelassenheit/fall'], ['Fünf Wege aus dem Groll', '#/gelassenheit/3'], ['Trockenübung', '#/gelassenheit/5'], ['Nachricht prüfen', '#/gelassenheit/nachricht'], ['Sieben Tage Gelassenheit', '#/gelassenheit/7']], a === 'gelassenheit')}${auf('Ayurveda', '#/ayurveda', [['Selbsttest', '#/ayurveda/3'], ['Essen', '#/ayurveda/4'], ['Bewegung', '#/ayurveda/6'], ['Schlaf und Ruhe', '#/ayurveda/7'], ['Dein Tag heute', '#/ayurveda/8']], a === 'ayurveda')}${auf('Üben', '', [['Weisheitskarten', '#/ueben'], ['Zehn direkte Fragen', '#/ueben/2'], ['Deine Antworten', '#/ueben/3']], a === 'ueben')}</nav>`;
+  const weg0 = dialog(d), weg = () => { d.classList.add('zu'); setTimeout(weg0, ruhig.matches ? 0 : 220); }; $('.dkn', d).onclick = weg; $('.dkn', d).focus({ preventScroll: true });
+  d.onclick = e => { if (e.target === d) weg(); if (e.target.closest('a')) weg0(); }; d.onkeydown = e => { if (e.key === 'Escape') weg(); };
+  let x0 = null; d.addEventListener('touchstart', e => x0 = e.touches[0].clientX, { passive: true }); d.addEventListener('touchend', e => { if (x0 !== null && e.changedTouches[0].clientX - x0 < -70) weg(); });
+  $('[aria-current]', d)?.scrollIntoView({ block: 'center' });
+}
+$('#burger').innerHTML = I('<path d="M4 7h16M4 12h16M4 17h16"/>'); $('#burger').onclick = menue;
+
 /* ---------- Surprise: zufällige Fundstücke ---------- */
 let fundRest = [];
 function surprise() {
@@ -419,17 +529,17 @@ addEventListener('scroll', () => { const l = $('.leiste'); if (l) { const h = do
 
 let erst = true;
 function route() {
-  if (sitzungZu) sitzungZu();
+  if (sitzungZu) sitzungZu(); halt();
   const [, a = '', b = '', c = ''] = location.hash.split('/'); document.title = 'Buddhismus verstehen | Interaktiver Grundkurs';
   const male = () => {
-    if (a === 'lektion') S.lektion(+b, c ? c - 1 : 0); else if (a === 'meditation') S.meditation(b); else if (a === 'gelassenheit') S.gelassenheit(b); else if (a === 'ueben') S.ueben(b); else S.start();
+    if (a === 'lektion') S.lektion(+b, c ? c - 1 : 0); else if (a === 'meditation') S.meditation(b); else if (a === 'gelassenheit') S.gelassenheit(b); else if (a === 'ueben') S.ueben(b); else if (a === 'chanten') S.chanten(+b); else if (a === 'ayurveda') S.ayurveda(b); else S.start();
     const t = { lektion: '', '': '' }[a] ?? a; $$('.nav li a').forEach(n => n.getAttribute('href') === (t ? `#/${t}` : '#/') ? n.setAttribute('aria-current', 'page') : n.removeAttribute('aria-current'));
     $$('.zeig').forEach(e => io.observe(e)); if (!erst) { scrollTo(0, 0); if (!$('.sitz')) ($('.seite:not([inert]) :is(h1,h2)', main) || $('h1,h2', main))?.focus({ preventScroll: true }); } erst = false;
   };
   if (document.startViewTransition && !ruhig.matches && !erst && !b.match(/^[a-z]/)) document.startViewTransition(male); else male();
 }
 addEventListener('hashchange', route);
-$('.nav ul').innerHTML = [['#/', 'Kurs', `<g class="dreh">${ART.spokes(16, 16, 12, 'currentColor', 1.9)}</g>`], ['#/meditation', 'Meditieren', `<g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M16,26C11,20 11,12 16,6C21,12 21,20 16,26Z"/><path d="M12,13C9,12 7,12 6,12C6,20 10,26 16,26C22,26 26,20 26,12C25,12 23,12 20,13"/><path d="M6,17C4,17 3,17 2,18C5,24 10,26 16,26C22,26 27,24 30,18C29,17 28,17 26,17"/></g>`], ['#/gelassenheit', 'Gelassenheit', `<g transform="translate(16 7) scale(.86)" fill="none" stroke="currentColor" stroke-width="2.300" stroke-linejoin="round"><path d="${BLATT}"/><path d="M0,2V15"/></g>`], ['#/ueben', 'Üben', `<g transform="rotate(45 16 16)" fill="none" stroke="currentColor" stroke-width="2"><path d="M8,8H24V24H8ZM13.300,5V27M18.700,5V27M5,13.300H27M5,18.700H27M13.300,5H18.700M13.300,27H18.700M5,13.300V18.700M27,13.300V18.700"/></g>`]].map(n => `<li><a href="${n[0]}"><svg viewBox="0 0 32 32" aria-hidden="true">${n[2]}</svg>${n[1]}</a></li>`).join('');
+$('.nav ul').innerHTML = [['#/', 'Kurs', `<g class="dreh">${ART.spokes(16, 16, 12, 'currentColor', 1.9)}</g>`], ['#/meditation', 'Meditieren', `<g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M16,26C11,20 11,12 16,6C21,12 21,20 16,26Z"/><path d="M12,13C9,12 7,12 6,12C6,20 10,26 16,26C22,26 26,20 26,12C25,12 23,12 20,13"/><path d="M6,17C4,17 3,17 2,18C5,24 10,26 16,26C22,26 27,24 30,18C29,17 28,17 26,17"/></g>`], ['#/chanten', 'Chanten', `<g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7,15C7,23 11,26 16,26C21,26 25,23 25,15ZM5,15H27M16,11V6"/><path d="M10,10C8.500,8 8.500,6 10,4M22,10C23.500,8 23.500,6 22,4"/></g>`], ['#/gelassenheit', 'Gelassenheit', `<g transform="translate(16 7) scale(.86)" fill="none" stroke="currentColor" stroke-width="2.300" stroke-linejoin="round"><path d="${BLATT}"/><path d="M0,2V15"/></g>`], ['#/ueben', 'Üben', `<g transform="rotate(45 16 16)" fill="none" stroke="currentColor" stroke-width="2"><path d="M8,8H24V24H8ZM13.300,5V27M18.700,5V27M5,13.300H27M5,18.700H27M13.300,5H18.700M13.300,27H18.700M5,13.300V18.700M27,13.300V18.700"/></g>`]].map(n => `<li><a href="${n[0]}"><svg viewBox="0 0 32 32" aria-hidden="true">${n[2]}</svg>${n[1]}</a></li>`).join('');
 route();
 
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
