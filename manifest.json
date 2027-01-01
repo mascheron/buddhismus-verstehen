@@ -1,24 +1,26 @@
 {
-  "name": "Buddhismus Grundkurs",
+  "id": "/",
+  "name": "Buddhismus verstehen",
   "short_name": "Buddhismus",
-  "description": "Interaktiver Grundkurs zu den zentralen Lehren des Buddhismus mit Weisheitskarten und Übungen",
+  "description": "Interaktiver Grundkurs zu den Vier Edlen Wahrheiten und dem Achtfachen Pfad, mit Meditationen und Übungen für mehr Gelassenheit.",
+  "lang": "de",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
-  "background_color": "#f8f4ef",
-  "theme_color": "#c4a574",
-  "orientation": "portrait",
+  "background_color": "#1a1d3b",
+  "theme_color": "#1a1d3b",
+  "categories": ["education", "health", "lifestyle"],
   "icons": [
-    {
-      "src": "/icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any maskable"
-    },
-    {
-      "src": "/icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any maskable"
-    }
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "screenshots": [
+    { "src": "/icons/bild-breit.jpg", "sizes": "1280x800", "type": "image/jpeg", "form_factor": "wide", "label": "Der Kurs am Computer" },
+    { "src": "/icons/bild-schmal.jpg", "sizes": "780x1688", "type": "image/jpeg", "form_factor": "narrow", "label": "Der Kurs am Handy" }
+  ],
+  "shortcuts": [
+    { "name": "Erste Hilfe bei Ärger", "url": "/#/meditation/akut", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Meditieren", "url": "/#/meditation", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] }
   ]
 }
