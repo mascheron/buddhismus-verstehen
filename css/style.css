@@ -224,7 +224,7 @@ button.wahl:not(:disabled):hover{transform:translateX(5px);box-shadow:inset 0 0 
 .fest canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
 .install{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--flaeche);border-radius:var(--r);padding:20px 24px;box-shadow:inset 0 0 0 1px var(--linie)}
 .install p{margin:0;flex:1 1 260px}.install b{font:400 1.24rem var(--titel);display:block}
-footer{padding:40px 0 50px;border-top:1px solid var(--linie);margin-top:60px}
+main{padding-bottom:56px}
 .toast{position:fixed;left:50%;bottom:calc(var(--navh) + 20px);transform:translate(-50%,30px);opacity:0;background:var(--tinte);color:var(--grund);border-radius:99px;padding:.6em 1.3em;font:700 1.05rem var(--ui);transition:.35s;z-index:70;pointer-events:none;max-width:90vw}.toast.an{opacity:1;transform:translate(-50%,0)}
 
 /* Bewegung in den Bildern */
