@@ -5,7 +5,8 @@ Interaktiver Grundkurs auf Deutsch zu den Vier Edlen Wahrheiten und dem Edlen Ac
 Live: https://vier-edle-wahrheiten.vercel.app
 
 - **Kurs:** vierzehn Lektionen mit Illustrationen, interaktiven Übungen, persönlichen Fragen und Quiz
-- **Meditieren:** 32 geführte Meditationen mit aufgenommener Stimme, Klangschale und Meeresrauschen, laufen auch bei gesperrtem Handy weiter
+- **Meditieren:** 32 geführte Meditationen mit aufgenommener Stimme, Klangschale und elf Naturgeräuschen, laufen auch bei gesperrtem Handy weiter
+- **Entspannung und Achtsamkeit:** je zehn geführte Übungen Progressive Muskelentspannung, Autogenes Training und Achtsamkeit mit dem höheren Selbst
 - **Chanten:** 30 bekannte Pali-Rezitationen mit deutscher Übertragung, Ton zum Mitsprechen und Mālā
 - **Hare-Krishna-Verse:** 22 Mantras und Verse auf Sanskrit mit deutscher Übertragung und Ton (hinduistische Bhakti-Tradition, nicht Lehre des Buddha)
 - **Ayurveda:** Alltagstipps zu Ernährung, Bewegung, Schlaf und Tagesablauf (eigene indische Tradition, nicht Lehre des Buddha)
@@ -19,7 +20,8 @@ Statische Seite ohne Build-Schritt und ohne externe Abhängigkeiten.
 | Datei | Inhalt |
 | --- | --- |
 | `js/content.js` | Lektionen, Fragen, Karten |
-| `js/meditationen.js`, `js/chanten.js`, `js/krishna.js`, `js/ayurveda.js`, `js/funde.js` | Texte der übrigen Bereiche |
+| `js/meditationen.js`, `js/training.js`, `js/chanten.js`, `js/krishna.js`, `js/ayurveda.js`, `js/funde.js` | Texte der übrigen Bereiche |
+| `js/natur.js` | Naturgeräusche, im Browser errechnet (Worker), jedes Mal neu gewürfelt |
 | `audio/`, `js/zeiten.js` | Aufnahmen und ihre Zeitmarken; wer Texte ändert, muss die Aufnahme neu erzeugen |
 | `js/art.js` | alle Illustrationen als SVG |
 | `js/app.js` | Navigation und interaktive Bausteine |

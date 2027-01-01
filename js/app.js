@@ -6,7 +6,7 @@ const main = $('#inhalt');
 const ruhig = matchMedia('(prefers-reduced-motion:reduce)');
 
 /* ---------- Speicher: alles bleibt im Browser ---------- */
-const LEER = { fertig: {}, notizen: {}, falsch: [], faelle: [], plan: {}, minuten: 0, sitzungen: 0, runde: 1, licht: null, ton: true, vorlesen: true, grund: 'Stille', routine: {} };
+const LEER = { fertig: {}, notizen: {}, falsch: [], faelle: [], plan: {}, minuten: 0, sitzungen: 0, runde: 1, licht: null, ton: true, vorlesen: true, grund: 'Stille', routine: {}, training: {}, laut: .67, grundAus: false };
 let z = { ...LEER };
 try { z = { ...LEER, ...JSON.parse(localStorage.getItem('buddhismus-kurs') || '{}') }; } catch (e) { /* privater Modus */ }
 const sichern = () => { try { localStorage.setItem('buddhismus-kurs', JSON.stringify(z)); return true; } catch (e) { return false; } };
@@ -122,12 +122,39 @@ function medien(o) {
 /* Aufnahmen früherer Fassungen wegräumen */
 if ('caches' in window) caches.open('buddhismus-audio').then(async c => { for (const q of await c.keys()) if (new URL(q.url).searchParams.get('v') !== String(ZEITEN.v)) c.delete(q); }).catch(() => {});
 
-/* Sanftes Meeresrauschen als Schleife, läuft ebenfalls im Hintergrund */
-const meerEl = new Audio(); meerEl.loop = true; let meerAn = false, meerT = 0;
-function rauschen(an) {
-  if (an === meerAn) return; meerAn = an; clearInterval(meerT); let vor = performance.now();
-  if (an) { meerEl.volume = 0; lade('meer').then(u => { if (!meerAn) return; if (!meerEl.src) meerEl.src = u; return meerEl.play(); }).catch(() => {}); }
-  meerT = setInterval(() => { const j = performance.now(), v = meerEl.volume + (an ? .11 : -.18) * (j - vor) / 1000; vor = j; meerEl.volume = Math.max(0, Math.min(.45, v)); if (an ? v >= .45 : v <= 0) { clearInterval(meerT); if (!an) meerEl.pause(); } }, 60);
+/* ---------- Hintergrundgeräusche ----------
+   Das Meer ist eine Aufnahmeschleife. Alles andere rechnet js/natur.js neu aus: ein Teppich als Schleife und darüber
+   Szenen, die nacheinander gewürfelt werden. Beides sind normale Tonspuren und laufen deshalb auch bei gesperrtem Handy. */
+const GERAEUSCH = {
+  Stille: '<path d="M5 9v6h4l5 4V5L9 9zM17 9.500l4 5M21 9.500l-4 5"/>', Meeresrauschen: '<path d="M2 9c3-3 5-3 7 0s4 3 6.500 0 4.500-3 6.500 0M2 16c3-3 5-3 7 0s4 3 6.500 0 4.500-3 6.500 0"/>', Wind: '<path d="M3 9h11a3 3 0 10-3-3M3 13h15a3 3 0 11-3 3M3 17h7"/>', Regen: '<path d="M7 13a4 4 0 010-8 5 5 0 019.500 1A3.500 3.500 0 0117 13zM8 16l-1 3M12 16l-1 4M16 16l-1 3"/>',
+  Waldbach: '<path d="M8 3c5 4-4 6 1 10s-3 6 0 8M15 3c5 4-4 6 1 10s-3 6 0 8"/>', Dschungel: '<path d="M12 21c0-6 0-9 1-12M13 9C9 4 5 5 3 8c4-1 7 0 10 1zM13 9c1-5 5-6 8-4-3 0-6 2-8 4zM13 9c4-1 7 2 7 5-2-3-4-4-7-5z"/>', Zikaden: '<path d="M12 5c3 0 4 3 4 7s-2 8-4 8-4-4-4-8 1-7 4-7zM8 9L4 18l4-2M16 9l4 9-4-2M10 5L8 3M14 5l2-2"/>', Sommerwiese: '<circle cx="12" cy="8" r="2"/><path d="M12 6V3M14 8h3M10 8H7M13.500 9.500l2 2M10.500 9.500l-2 2M12 10v11M12 21c-1-4-4-5-7-5M12 21c1-3 3-4 6-4"/>',
+  Schneefall: '<path d="M12 3v18M4.200 7.500l15.600 9M19.800 7.500l-15.600 9M9.500 4.500L12 7l2.500-2.500M9.500 19.500L12 17l2.500 2.500"/>', Kaminfeuer: '<path d="M3 21V4h18v17M8 21c-2-4 2-5 3-10 4 3 7 6 5 10"/>', Lagerfeuer: '<path d="M12 3c1 4 5 5 5 9a5 5 0 01-10 0c0-2 1-3 2-4 1 2 2 2 2 2 1-2 1-4 1-7zM4 21l16-3M4 18l16 3"/>', Froschteich: '<path d="M4 14c0-4 3-6 8-6s8 2 8 6-4 5-8 5-8-1-8-5zM7 14c3 2 7 2 10 0"/><circle cx="7.500" cy="7" r="2"/><circle cx="16.500" cy="7" r="2"/>'
+};
+let naturW = null, naturNr = 0; const naturHolt = new Map();
+function natur(art, teil) {
+  if (!naturW) { naturW = new Worker('js/natur.js'); naturW.onmessage = e => { const f = naturHolt.get(e.data.nr); naturHolt.delete(e.data.nr); f && f[0](URL.createObjectURL(new Blob([e.data.b], { type: 'audio/wav' }))); }; naturW.onerror = () => { naturHolt.forEach(f => f[1](new Error('Geräusch'))); naturHolt.clear(); naturW = null; }; }
+  const nr = ++naturNr; return new Promise((ja, nein) => { naturHolt.set(nr, [ja, nein]); naturW.postMessage({ art, teil, nr }); });
+}
+const meerEl = new Audio(); meerEl.loop = true;
+function quelle(art) {
+  if (art === 'Meeresrauschen') return { p: 0, spiel: () => lade('meer').then(u => { if (!meerEl.src) meerEl.src = u; if (ziel === art) return meerEl.play(); }), halt: () => meerEl.pause(), laut: v => meerEl.volume = v, weg() {} };
+  const G = new Audio(), E = new Audio(); G.loop = true; let tot = false, bald = null; const url = (el, u) => { if (el.src) URL.revokeObjectURL(el.src); el.src = u; };
+  const grund = natur(art, 'grund').then(u => { if (tot) URL.revokeObjectURL(u); else G.src = u; }), holen = () => natur(art, 'szene').then(u => { if (tot) URL.revokeObjectURL(u); else bald = u; });
+  const erste = holen(); const weiter = () => { if (bald) { url(E, bald); bald = null; holen().catch(() => {}); } if (E.src) return E.play(); }; E.onended = () => { if (!tot && ziel === art) weiter().catch(() => {}); };
+  return { p: 0, spiel: () => grund.then(() => { if (!tot && ziel === art) { erste.then(() => { if (!tot && ziel === art) return E.src ? E.play() : weiter(); }).catch(() => {}); return G.play(); } }), halt() { G.pause(); E.pause(); }, laut: v => { G.volume = E.volume = v; }, weg() { tot = true; for (const e of [G, E]) { e.pause(); if (e.src) URL.revokeObjectURL(e.src); e.removeAttribute('src'); } if (bald) URL.revokeObjectURL(bald); } };
+}
+const quellen = new Map(); let ziel = null, misch = 0;
+const bereite = art => { if (art !== 'Stille' && !quellen.has(art)) quellen.set(art, quelle(art)); return quellen.get(art); };
+const mischen = () => quellen.forEach(q => q.laut(Math.min(1, q.p * z.laut ** 2)));
+/* blendet weich zum gewählten Geräusch über oder alles aus */
+function rauschen(an, ganz) {
+  const neu = an && z.grund !== 'Stille' && !z.grundAus ? z.grund : null; if (neu === ziel && !ganz) return; ziel = neu; clearInterval(misch); let vor = performance.now();
+  if (ziel) { const q = bereite(ziel), a = ziel; mischen(); q.spiel().catch(() => { if (ziel === a) { quellen.get(a)?.weg(); quellen.delete(a); ziel = null; toast('Dieses Geräusch lässt sich gerade nicht abspielen'); } }); }
+  misch = setInterval(() => {
+    const j = performance.now(), d = (j - vor) / 1000; vor = j; let ruht = true;
+    quellen.forEach((q, a) => { const s = a === ziel ? 1 : 0; q.p = s ? Math.min(1, q.p + d * .25) : Math.max(0, q.p - d * .45); if (q.p !== s) ruht = false; else if (!s) { q.halt(); if (ganz || a !== z.grund) { q.weg(); quellen.delete(a); } } });
+    mischen(); if (ruht) clearInterval(misch);
+  }, 60);
 }
 
 /* ---------- Wischen: eine Bahn aus Seiten, per Finger, Trackpad, Pfeil oder Taste ---------- */
@@ -263,7 +290,7 @@ S.start = () => {
   const blaetter = ruhig.matches ? '' : [8, 24, 63, 82, 94].map((l, i) => `<svg class="fall" style="left:${l}%;--dx:${i % 2 ? -90 : 110}px;animation-duration:${13 + i * 3}s;animation-delay:${-i * 4.3}s" viewBox="-13 -6 26 34" aria-hidden="true"><path d="${BLATT}" fill="${i % 2 ? '#3a6157' : '#5b8a72'}"/></svg>`).join('');
   const k = KARTEN[Math.floor(Date.now() / 864e5) % KARTEN.length];
   setze(`<section class="held"><div class="bild b-breit">${ART.held()}</div><div class="bild b-schmal">${ART.scene('erwachen')}</div>${blaetter}
-    <div class="text"><h1 tabindex="-1">Buddhismus verstehen</h1><p>Vierzehn Lektionen zu den Vier Edlen Wahrheiten und dem Achtfachen Pfad. Mit 32 geführten Meditationen, 52 Rezitationen und Übungen für schwierige Menschen.</p><div class="reihe"><a class="knopf" href="#/lektion/${alle ? 1 : naechste + 1}">${n && !alle ? 'Weiter mit Lektion ' + (naechste + 1) : alle ? 'Noch einmal von vorn' : 'Kurs beginnen'}</a><a class="knopf still" href="#/meditation">Meditieren</a></div></div></section>
+    <div class="text"><h1 tabindex="-1">Buddhismus verstehen</h1><p>Vierzehn Lektionen zu den Vier Edlen Wahrheiten und dem Achtfachen Pfad. Mit 32 geführten Meditationen, 30 Entspannungs- und Achtsamkeitsübungen, 52 Rezitationen und Übungen für schwierige Menschen.</p><div class="reihe"><a class="knopf" href="#/lektion/${alle ? 1 : naechste + 1}">${n && !alle ? 'Weiter mit Lektion ' + (naechste + 1) : alle ? 'Noch einmal von vorn' : 'Kurs beginnen'}</a><a class="knopf still" href="#/meditation">Meditieren</a></div></div></section>
     <section class="block breit"><div class="kursraster"><div class="mandala-halt">${mandala()}<div class="stand"><b>${n} von ${KURS.length} Blättern</b><span class="klein">${alle ? 'Dein Mandala ist vollendet.' : 'Jede Lektion färbt ein Blatt deines Mandalas.'}${z.runde > 1 ? ` Runde ${z.runde}.` : ''}</span>${alle ? '<p style="margin-top:14px"><button class="knopf" id="los">Mandala loslassen</button></p>' : ''}</div></div>
     <div><h2>Der Weg durch den Kurs</h2><ol class="liste" style="margin-top:14px">${KURS.map((l, i) => `<li class="${z.fertig[l.id] ? 'fertig' : ''}"><a href="#/lektion/${i + 1}" data-i="${i}">${mini(l)}<span><b style="color:var(--tinte)">${i + 1}. ${l.titel}</b>${l.zusatz ? l.zusatz : l.pali}, ${l.min} Minuten</span><span class="haken">${z.fertig[l.id] ? IC.haken : IC.kreis}<span class="sr">${z.fertig[l.id] ? 'abgeschlossen' : 'offen'}</span></span></a></li>`).join('')}</ol></div></div></section>
     <section class="impuls block"><div class="breit zeig"><blockquote>${k[0]}</blockquote><p class="klein">${k[1]}</p><p>${k[2]}</p></div></section>
@@ -316,7 +343,7 @@ function loslassen() {
 
 S.meditation = id => {
   document.title = 'Meditieren | Buddhismus verstehen';
-  setze(`<div class="kopfbild">${ART.scene('sammlung')}</div><div class="breit"><header class="lkopf"><div class="deva"><span lang="pi-Deva">भावना</span><span lang="pi">Bhāvanā</span></div><h1 tabindex="-1">Meditieren</h1><p class="lead spalte" style="margin-inline:0">Bhāvanā heißt „entfalten“. Such dir eine Übung aus, setz dich hin und lass dich begleiten.</p><p class="klein">${z.sitzungen ? `Bisher ${z.sitzungen} ${z.sitzungen === 1 ? 'Sitzung' : 'Sitzungen'}, zusammen ${z.minuten} Minuten.` : 'Noch keine Sitzung. Zwei Minuten reichen für den Anfang.'}</p></header>
+  setze(`<div class="kopfbild">${ART.scene('sammlung')}</div><div class="breit"><header class="lkopf"><div class="deva"><span lang="pi-Deva">भावना</span><span lang="pi">Bhāvanā</span></div><h1 tabindex="-1">Meditieren</h1><p class="lead spalte" style="margin-inline:0">Bhāvanā heißt „entfalten“. Such dir eine Übung aus, setz dich hin und lass dich begleiten.</p><a class="akut" href="#/training"><span><h2>Entspannung und Achtsamkeit</h2><span>30 geführte Übungen: Progressive Muskelentspannung, Autogenes Training und dein höheres Selbst.</span></span>${lotus()}</a><p class="klein">${z.sitzungen ? `Bisher ${z.sitzungen} ${z.sitzungen === 1 ? 'Sitzung' : 'Sitzungen'}, zusammen ${z.minuten} Minuten.` : 'Noch keine Sitzung. Zwei Minuten reichen für den Anfang.'}</p></header>
     ${MEDGRUPPEN.map(([g, n]) => `<section class="mgr"><h2>${n}</h2><div class="medliste">${MEDITATIONEN.filter(m => m.g === g).map(m => `<a class="med" href="#/meditation/${m.id}"><span class="rund" style="background:${m.farbe}">${lotus()}</span><span><b>${m.titel}</b><span class="klein">${m.kurz} ${m.minuten[0]} bis ${m.minuten[m.minuten.length - 1]} Minuten.</span></span></a>`).join('')}</div></section>`).join('')}
     <p style="margin:0 0 40px"><button class="knopf still" id="off">Alle Stimmen offline speichern</button></p>
     <div class="grenze spalte" style="margin-inline:0"><h3>Wenn es zu viel wird</h3><p>Meditation kann alte Gefühle hochholen. Öffne dann die Augen, steh auf und trink etwas Kaltes. Bei einer Traumatisierung oder psychischen Erkrankung sprich vorher mit einer Fachperson.</p></div></div>`, '#1f5a70');
@@ -324,15 +351,24 @@ S.meditation = id => {
   const m = MEDITATIONEN.find(x => x.id === id); if (m) sitzung(m);
 };
 
+S.training = id => {
+  document.title = 'Entspannung und Achtsamkeit | Buddhismus verstehen'; const m = TRAINING.find(x => x.id === id), G = TRAINGRUPPEN, von = g => TRAINING.filter(t => t.g === g), da = g => von(g).filter(t => z.training[t.id]).length;
+  deck([`<div class="kopfbild">${ART.scene('verweilungen')}</div><div class="spalte"><header class="lkopf"><div class="deva"><span lang="pi-Deva">पस्सद्धि</span><span lang="pi">Passaddhi</span></div><h1 tabindex="-1">Entspannung und Achtsamkeit</h1><p class="lead">Passaddhi heißt Beruhigung. Drei Reihen führen dich dorthin: über die Muskeln, über innere Sätze und über deine weise Seite.</p></header>${wink()}<div class="reihen">${G.map(([g, n], i) => `<a class="med chk" href="#/training/${i + 2}" style="--hue:${von(g)[0].farbe}"><span class="cnr">${i + 1}</span><span><b>${n}</b><span class="klein">${von(g).length} Übungen${da(g) ? `, ${da(g)} schon gemacht` : ''}</span></span></a>`).join('')}</div><p><button class="knopf still" id="off">Alle Übungen offline speichern</button></p></div>`,
+    ...G.map(([g, n, t], i) => `<div class="breit" style="--hue:${von(g)[0].farbe}"><header class="lkopf"><h2>${n}</h2><p class="spalte" style="margin-inline:0">${t}</p></header><div class="medliste uebungen">${von(g).map((m, k) => `<a class="med chk" href="#/training/${m.id}"><span class="cnr">${z.training[m.id] ? IC.haken : k + 1}</span><span><b>${m.titel}</b><span class="klein">${m.kurz} <span style="white-space:nowrap">${m.minuten[0]} bis ${m.minuten[m.minuten.length - 1]} Minuten.</span>${z.training[m.id] ? '<span class="sr"> Schon gemacht.</span>' : ''}</span></span></a>`).join('')}</div>${i < 2 ? '<p class="klein">Übe nicht beim Autofahren.</p>' : ''}</div>`)],
+    { farbe: '#4f5f8f', start: m ? G.findIndex(x => x[0] === m.g) + 1 : +id ? id - 1 : 0, pfad: '#/training', name: 'Reihe' });
+  $('#off').onclick = e => alleSpeichern(e.target, ['stille-48', 'gong-48', 'meer', ...G.map(x => 'med-' + x[0])]);
+  if (m) { history.replaceState(null, '', '#/training/' + m.id); sitzung(m); }
+};
+
 let sitzungZu = null;
 function sitzung(m) {
   const N = 27, d = document.createElement('div'); d.className = 'sitz'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-label', m.titel);
   d.style.background = `color-mix(in srgb,${m.farbe} 42%,#0e1126)`;
   const perlen = Array.from({ length: N }, (_, i) => { const a = (i + .5) / N * Math.PI * 2 - Math.PI / 2; return `<circle class="perle" cx="${(Math.cos(a) * 176).toFixed(1)}" cy="${(Math.sin(a) * 176).toFixed(1)}" r="11" fill="#ffffff2b"/>`; }).join('');
-  d.innerHTML = `<div class="oben"><button class="x">${IC.zu}Beenden</button><div class="reihe" style="gap:0"><button class="st"></button><button class="to"></button></div></div><svg class="mala" viewBox="-205 -205 410 440" aria-hidden="true"><circle r="176" fill="none" stroke="#ffffff33" stroke-width="2"/>${perlen}<path d="M0,-176" /><g transform="translate(0 192)"><circle r="15" fill="#f29a3c"/><path d="M-7,13L-11,42M0,15V44M7,13L11,42" stroke="#f29a3c" stroke-width="4" stroke-linecap="round"/></g><g transform="translate(0 34)"><g class="atmen"><circle cy="-34" r="122" fill="#fff" opacity=".07"/><circle cy="-34" r="94" fill="#fff" opacity=".07"/>${ART.lotus(1.12)}</g></g></svg><div class="mitte" style="display:grid;justify-items:center;gap:14px"></div>`;
+  d.innerHTML = `<div class="oben"><button class="x">${IC.zu}Beenden</button><div class="reihe" style="gap:0"><button class="st"></button><button class="to"></button></div></div><svg class="mala" viewBox="-205 -205 410 440"><circle r="176" fill="none" stroke="#ffffff33" stroke-width="2"/>${perlen}<path d="M0,-176" /><g transform="translate(0 192)"><circle r="15" fill="#f29a3c"/><path d="M-7,13L-11,42M0,15V44M7,13L11,42" stroke="#f29a3c" stroke-width="4" stroke-linecap="round"/></g><g class="spul" hidden><circle class="ring" r="176" fill="none" stroke="transparent" stroke-width="62"/><text class="uhrzeit" y="146" text-anchor="middle"></text><circle class="knauf" r="17" tabindex="0" role="slider" aria-label="Stelle in der Meditation" aria-valuemin="0"/></g><g transform="translate(0 34)"><g class="atmen"><circle cy="-34" r="122" fill="#fff" opacity=".07"/><circle cy="-34" r="94" fill="#fff" opacity=".07"/>${ART.lotus(1.12)}</g></g></svg><div class="mitte" style="display:grid;justify-items:center;gap:14px;width:100%"></div><div class="grund"><div class="gwahl" role="group" aria-label="Hintergrundgeräusch">${Object.entries(GERAEUSCH).map(([n, i]) => `<button class="chip gr" data-g="${n}">${I(i)}${n}</button>`).join('')}</div><div class="gzeile"><button class="gan"></button><input type="range" min="0" max="100" aria-label="Lautstärke der Geräusche"></div></div>`;
   const mitte = $('.mitte', d), weg = dialog(d), ps = $$('.perle', d); let min = m.minuten[0], lauft = false, zeit = 0, letzte = 0, raf, schritt = -1, lock = null, schluss = false, mitSpur = false, vorbei = false, reden = [];
-  const Z = ZEITEN['med-' + m.id] || [], spur = 'med-' + m.id; lade(spur).catch(() => {});
-  let dauer = [], ges = 0; const plane = () => { const su = m.schritte.reduce((a, x) => a + x[0], 0); dauer = m.schritte.map((x, i) => Math.max(x[0] / su * min * 60, Z[i] ? Z[i][1] - Z[i][0] + (i ? 2.5 : 5) : 0)); ges = dauer.reduce((a, x) => a + x, 0); };
+  const spur = m.spur || 'med-' + m.id, Z0 = ZEITEN[spur] || [], Z = m.teile ? m.teile.map(i => Z0[i]) : Z0, zurueck = m.teile ? '#/training/' + (TRAINGRUPPEN.findIndex(x => x[0] === m.g) + 2) : '#/meditation'; lade(spur).catch(() => {});
+  let dauer = [], ges = 0; const plane = () => { const rede = i => Z[i] ? Z[i][1] - Z[i][0] : 0, fest = x => x[2] !== undefined, su = m.schritte.reduce((a, x) => a + (fest(x) ? 0 : x[0]), 0), rest = min * 60 - m.schritte.reduce((a, x, i) => a + (fest(x) ? rede(i) + .3 + x[2] : 0), 0); dauer = m.schritte.map((x, i) => fest(x) ? rede(i) + .3 + x[2] : Math.max(x[0] / su * rest, Z[i] ? rede(i) + (i ? 2.5 : 5) : 0)); ges = dauer.reduce((a, x) => a + x, 0); };
   const baue = async () => {
     const [st, q, go] = await Promise.all(['stille-48', spur, 'gong-48'].map(rahmen)), B = spurBau(st); let t = 0;
     reden = m.schritte.map((_, i) => { B.bis(t + (i ? .3 : 2.5)); const a = B.t; if (Z[i]) B.dazu(q, ...Z[i]); t += dauer[i]; return [a, B.t]; });
@@ -340,34 +376,52 @@ function sitzung(m) {
   };
   const knoepfe = () => { $('.to', d).innerHTML = z.ton ? IC.ton + 'Klang an' : IC.stumm + 'Klang aus'; $('.st', d).innerHTML = IC.stimme + (z.vorlesen ? 'Stimme an' : 'Stimme aus'); };
   const wach = async () => { if (mitSpur && z.vorlesen) return lock?.release?.().catch(() => {}); try { lock = await navigator.wakeLock?.request('screen'); } catch (e) { /* nicht erlaubt */ } };
-  const aufraeumen = () => { schluss = true; lauft = false; cancelAnimationFrame(raf); halt(); rauschen(false); lock?.release?.().catch(() => {}); document.removeEventListener('visibilitychange', sicht); weg(); sitzungZu = null; };
+  const aufraeumen = () => { schluss = true; lauft = false; cancelAnimationFrame(raf); halt(); rauschen(false, true); lock?.release?.().catch(() => {}); document.removeEventListener('visibilitychange', sicht); weg(); sitzungZu = null; };
   const sicht = () => { if (!document.hidden && lauft) wach(); }; document.addEventListener('visibilitychange', sicht);
-  sitzungZu = aufraeumen; const raus = () => { aufraeumen(); history.replaceState(null, '', '#/meditation'); S.meditation(); };
+  sitzungZu = aufraeumen; const raus = () => { aufraeumen(); if (m.teile) { history.replaceState(null, '', zurueck); S.training(zurueck.split('/')[2]); } else { history.replaceState(null, '', '#/meditation'); S.meditation(); } };
   $('.x', d).onclick = raus; d.onkeydown = e => { if (e.key === 'Escape') raus(); };
   $('.to', d).onclick = () => { z.ton = !z.ton; sichern(); knoepfe(); if (z.ton) klang(); }; $('.st', d).onclick = () => { z.vorlesen = !z.vorlesen; sichern(); knoepfe(); if (lauft) wach(); }; knoepfe();
-  const vor = () => { mitte.innerHTML = `<h2 style="text-align:center">${m.titel}</h2><p>${m.hinweis || m.kurz}</p><div class="reihe" role="group" aria-label="Dauer">${m.minuten.map(x => `<button class="chip" aria-pressed="${x === min}">${x} Minuten</button>`).join('')}</div><div class="reihe" role="group" aria-label="Hintergrund">${['Stille', 'Meeresrauschen'].map(x => `<button class="chip gr" aria-pressed="${x === z.grund}">${x}</button>`).join('')}</div><button class="knopf kn">Beginnen</button>`; $$('.gr', mitte).forEach(c => c.onclick = () => { z.grund = c.textContent; sichern(); $$('.gr', mitte).forEach(e => e.setAttribute('aria-pressed', e === c)); }); $$('.chip:not(.gr)', mitte).forEach((c, i) => c.onclick = () => { min = m.minuten[i]; $$('.chip:not(.gr)', mitte).forEach((e, j) => e.setAttribute('aria-pressed', i === j)); }); $('.kn', mitte).onclick = los; $('.kn', mitte).focus({ preventScroll: true }); };
-  const stand = an => { if (vorbei || schluss) return; lauft = an; d.classList.toggle('pause', !an); $('.kn', mitte).textContent = an ? 'Pause' : 'Weiter'; if (an) { wach(); if (z.grund === 'Meeresrauschen') rauschen(true); if (!mitSpur) { letzte = performance.now(); raf = requestAnimationFrame(uhr); } } else { rauschen(false); lock?.release?.().catch(() => {}); } };
+  /* Geräusche: wählen, an und aus, Lautstärke */
+  const G = $('.grund', d), regler = $('input', G); regler.value = Math.round(z.laut * 100);
+  const gzeig = () => { const still = z.grund === 'Stille', an = !still && !z.grundAus; $$('.gr', G).forEach(c => c.setAttribute('aria-pressed', c.dataset.g === z.grund)); $('.gan', G).innerHTML = I(GERAEUSCH[z.grund]) + (still ? 'Stille' : `${z.grund} ${an ? 'an' : 'aus'}`); $('.gan', G).setAttribute('aria-pressed', an); regler.disabled = !an; G.classList.toggle('mit', an); };
+  const gmitte = () => { const w = $('.gwahl', G), c = $(`[data-g="${z.grund}"]`, w); w.scrollLeft = c.offsetLeft - (w.clientWidth - c.offsetWidth) / 2; };
+  const ghoer = () => rauschen(true); /* auch in der Pause zu hören, damit sich Klang und Lautstärke einstellen lassen */
+  $$('.gr', G).forEach(c => c.onclick = () => { z.grund = c.dataset.g; z.grundAus = false; sichern(); gzeig(); ghoer(); });
+  $('.gan', G).onclick = () => { if (z.grund === 'Stille') return; z.grundAus = !z.grundAus; sichern(); gzeig(); ghoer(); };
+  regler.oninput = () => { z.laut = regler.value / 100; mischen(); ghoer(); }; regler.onchange = sichern;
+  /* Spulen entlang der Perlen */
+  const sp = $('.spul', d), knauf = $('.knauf', d); let zieht = null; const mmss = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+  const male = an => { ps.forEach((p, i) => p.setAttribute('fill', i < Math.floor(an * N + .001) ? '#f2b35c' : '#ffffff2b')); const a = an * Math.PI * 2; knauf.setAttribute('cx', (Math.sin(a) * 176).toFixed(1)); knauf.setAttribute('cy', (-Math.cos(a) * 176).toFixed(1)); const t = `${mmss(an * ges)} / ${mmss(ges)}`, u = $('.uhrzeit', d); if (u.textContent !== t) { u.textContent = t; knauf.setAttribute('aria-valuemax', Math.round(ges)); knauf.setAttribute('aria-valuenow', Math.round(an * ges)); knauf.setAttribute('aria-valuetext', t.replace('/', 'von')); } };
+  const spule = t => { t = Math.max(0, Math.min(ges - 1, t)); const r = reden.find(x => t > x[0] && t < x[1]); if (r) t = Math.max(0, r[0] - .1); if (mitSpur) stimmeEl.currentTime = t; letzte = performance.now(); takt(t); };
+  const winkel = e => { const m = $('.mala', d).getScreenCTM(), x = (e.clientX - m.e) / m.a, y = (e.clientY - m.f) / m.d; return (Math.atan2(x, -y) / (Math.PI * 2) + 1) % 1; };
+  sp.addEventListener('pointerdown', e => { if (vorbei || sp.hasAttribute('hidden')) return; e.preventDefault(); try { sp.setPointerCapture(e.pointerId); } catch (f) { /* ohne Fang */ } zieht = winkel(e); d.classList.add('zieht'); summ(8); male(zieht); });
+  sp.addEventListener('pointermove', e => { if (zieht === null) return; const w = winkel(e); zieht = Math.abs(w - zieht) > .5 ? (zieht > .5 ? .999 : 0) : w; male(zieht); });
+  const loslassen = ok => { if (zieht === null) return; const t = zieht * ges; zieht = null; d.classList.remove('zieht'); if (ok && !vorbei) { spule(t); if (!z.gespult) { z.gespult = 1; sichern(); } } else male(Math.min(1, zeit / ges)); };
+  sp.addEventListener('pointerup', () => loslassen(true)); sp.addEventListener('pointercancel', () => loslassen(false)); sp.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
+  knauf.onkeydown = e => { const w = { ArrowRight: 10, ArrowUp: 10, ArrowLeft: -10, ArrowDown: -10, PageUp: 60, PageDown: -60 }[e.key]; if (w && !vorbei) { e.preventDefault(); spule(zeit + w); } };
+  const vor = () => { gzeig(); gmitte(); bereite(z.grund); mitte.innerHTML = `<h2 style="text-align:center">${m.titel}</h2><p>${m.hinweis || m.kurz}</p><div class="reihe" role="group" aria-label="Dauer">${m.minuten.map(x => `<button class="chip" aria-pressed="${x === min}">${x} Minuten</button>`).join('')}</div><button class="knopf kn">Beginnen</button>`; $$('.chip', mitte).forEach((c, i) => c.onclick = () => { min = m.minuten[i]; $$('.chip', mitte).forEach((e, j) => e.setAttribute('aria-pressed', i === j)); }); $('.kn', mitte).onclick = los; $('.kn', mitte).focus({ preventScroll: true }); };
+  const stand = an => { if (vorbei || schluss) return; lauft = an; d.classList.toggle('pause', !an); d.classList.toggle('ruhe', an); if (!an) gmitte(); $('.kn', mitte).textContent = an ? 'Pause' : 'Weiter'; rauschen(an); if (an) { wach(); if (!mitSpur) { letzte = performance.now(); raf = requestAnimationFrame(uhr); } } else lock?.release?.().catch(() => {}); };
   const los = async () => {
-    plane(); klang(); if (m.schlaf) d.classList.add('schlaf'); mitte.innerHTML = `<div class="ich"></div><div class="ansage" aria-live="polite"><span>Die Stimme wird geladen …</span></div><button class="knopf kn" disabled>Pause</button>`;
+    plane(); klang(); d.classList.add('ruhe'); sp.removeAttribute('hidden'); male(0); if (m.schlaf) d.classList.add('schlaf'); mitte.innerHTML = `<div class="ich"></div><div class="ansage" aria-live="polite"><span>Die Stimme wird geladen …</span></div><button class="knopf kn" disabled>Pause</button>`;
     const K = $('.kn', mitte); K.onclick = () => { if (mitSpur) { if (stimmeEl.paused) stimmeEl.play(); else stimmeEl.pause(); } else stand(!lauft); };
     const a = $('.atmen', d); a.style.animation = 'none'; a.getBoundingClientRect(); a.style.animation = '';
     try { const url = await baue(); if (schluss) return URL.revokeObjectURL(url); mitSpur = true; await spielLang({ url, titel: m.titel, art: 'Geführte Meditation', takt, stand, ende: () => fertig() }); }
     catch (e) { if (schluss) return; halt(); mitSpur = false; if (!navigator.onLine) toast('Die Stimme ist offline noch nicht gespeichert'); stand(true); }
-    K.disabled = false;
+    K.disabled = false; if (!z.gespult) toast('Zieh am Kreis zum Spulen. Mit Pause öffnest du die Einstellungen.');
   };
   const uhr = t => { if (!lauft || schluss || mitSpur) return; zeit += Math.max(0, t - letzte) / 1000; letzte = t; takt(zeit); if (!vorbei) raf = requestAnimationFrame(uhr); };
   const takt = t => {
     if (schluss) return; zeit = t; const an = Math.min(1, zeit / ges);
     if (mitSpur) { const v = zeit >= ges ? z.ton : z.vorlesen || !reden.some(x => zeit >= x[0] - .1 && zeit <= x[1] + .1); if (stimmeEl.volume !== +v) stimmeEl.volume = +v; }
     if (vorbei) return;
-    ps.forEach((p, i) => { const on = i < Math.floor(an * N + .001); p.setAttribute('fill', on ? '#f2b35c' : '#ffffff2b'); });
+    if (zieht === null) male(an);
     let s = 0, acc = 0; for (; s < dauer.length - 1; s++) { acc += dauer[s]; if (zeit < acc) break; }
-    if (s !== schritt) { schritt = s; $('.ansage', mitte).innerHTML = `<span>${m.schritte[s][1]}</span>`; }
+    if (s !== schritt) { schritt = s; $('.ansage', mitte).innerHTML = `<span>${m.schritte[s][1]}</span>`; if (m.g === 'pme') { const an = !!m.schritte[s][3]; d.classList.toggle('spann', an); $('.ich', mitte).textContent = an ? 'anspannen' : s ? 'loslassen' : ''; } }
     if (m.schlaf) d.style.filter = `brightness(${1 - Math.min(.8, an)})`;
     if (m.atem) { const i = zeit % 10 < 4 ? 'einatmen' : 'ausatmen'; if ($('.ich', mitte).textContent !== i) $('.ich', mitte).textContent = i; }
     if (an >= 1) fertig();
   };
-  const fertig = () => { if (vorbei || schluss) return; vorbei = true; lauft = false; rauschen(false); if (!mitSpur && !m.schlaf) klang(true); z.sitzungen++; z.minuten += min; sichern(); lock?.release?.().catch(() => {}); ps.forEach(p => p.setAttribute('fill', '#f2b35c')); mitte.innerHTML = m.schlaf ? `<button class="knopf kn still">Schließen</button>` : `<h2>Danke fürs Sitzen</h2><p>${min} Minuten. Bleib noch einen Atemzug, bevor du aufstehst.</p><button class="knopf kn">Fertig</button>`; $('.kn', mitte).onclick = raus; $('.kn', mitte).focus({ preventScroll: true }); };
+  const fertig = () => { if (vorbei || schluss) return; vorbei = true; lauft = false; rauschen(false); G.hidden = true; zieht = null; sp.setAttribute('hidden', ''); if (!mitSpur && !m.schlaf) klang(true); z.sitzungen++; z.minuten += min; if (m.teile) z.training[m.id] = 1; d.classList.remove('spann'); sichern(); const nach = m.teile && TRAINING[TRAINING.indexOf(m) + 1]; lock?.release?.().catch(() => {}); ps.forEach(p => p.setAttribute('fill', '#f2b35c')); mitte.innerHTML = m.schlaf ? `<button class="knopf kn still">Schließen</button>` : `<h2>Danke fürs Sitzen</h2><p>${min} Minuten. Bleib noch einen Atemzug, bevor du aufstehst.</p><div class="reihe" style="justify-content:center"><button class="knopf kn">Fertig</button>${nach && nach.g === m.g ? `<a class="knopf still" href="#/training/${nach.id}">Weiter: ${nach.titel}</a>` : ''}</div>`; $('.kn', mitte).onclick = raus; $('.kn', mitte).focus({ preventScroll: true }); };
   vor();
 }
 
@@ -556,7 +610,7 @@ function menue() {
   const hier = '#/' + location.hash.split('/').slice(1, 3).filter(Boolean).join('/'), ort = h => `href="${h}"${h === hier ? ' aria-current="page"' : ''}`;
   const auf = (titel, h, unter, offen) => unter ? `<details ${offen ? 'open' : ''}><summary>${titel}</summary><div>${h ? `<a ${ort(h)}>Übersicht</a>` : ''}${unter.map(([t, l]) => `<a ${ort(l)}>${t}</a>`).join('')}</div></details>` : `<a class="mh" ${ort(h)}>${titel}</a>`; const a = location.hash.split('/')[1] || '';
   d.innerHTML = `<nav class="mpanel" aria-label="Menü"><div class="mkopf"><b>Menü</b><button class="dkn" aria-label="Menü schließen">${IC.zu}</button></div>
-    ${auf('Startseite', '#/')}${auf('Kurs: 14 Lektionen', '', KURS.map((k, i) => [`${i + 1}. ${k.titel}`, `#/lektion/${i + 1}`]), a === 'lektion' || !a)}${auf('Meditieren', '#/meditation', MEDITATIONEN.map(m => [m.titel, '#/meditation/' + m.id]), a === 'meditation')}${auf('Chanten und Mantras', '#/chanten', CHANTS.map((c, i) => [`${c.titel}<small>${c.de}</small>`, `#/chanten/${i + 1}`]), a === 'chanten')}${auf('Hare-Krishna-Verse', '#/krishna', KRISHNA.map((c, i) => [`${c.titel}<small>${c.de}</small>`, `#/krishna/${i + 1}`]), a === 'krishna')}${auf('Gelassenheit', '#/gelassenheit', [['Situation durcharbeiten', '#/gelassenheit/fall'], ['Fünf Wege aus dem Groll', '#/gelassenheit/3'], ['Trockenübung', '#/gelassenheit/5'], ['Nachricht prüfen', '#/gelassenheit/nachricht'], ['Sieben Tage Gelassenheit', '#/gelassenheit/7']], a === 'gelassenheit')}${auf('Ayurveda', '#/ayurveda', [['Selbsttest', '#/ayurveda/3'], ['Essen', '#/ayurveda/4'], ['Bewegung', '#/ayurveda/6'], ['Schlaf und Ruhe', '#/ayurveda/7'], ['Dein Tag heute', '#/ayurveda/8']], a === 'ayurveda')}${auf('Üben', '', [['Weisheitskarten', '#/ueben'], ['Zehn direkte Fragen', '#/ueben/2'], ['Deine Antworten', '#/ueben/3']], a === 'ueben')}</nav>`;
+    ${auf('Startseite', '#/')}${auf('Kurs: 14 Lektionen', '', KURS.map((k, i) => [`${i + 1}. ${k.titel}`, `#/lektion/${i + 1}`]), a === 'lektion' || !a)}${auf('Meditieren', '#/meditation', MEDITATIONEN.map(m => [m.titel, '#/meditation/' + m.id]), a === 'meditation')}${auf('Entspannung und Achtsamkeit', '#/training', TRAINING.map(m => [m.titel, '#/training/' + m.id]), a === 'training')}${auf('Chanten und Mantras', '#/chanten', CHANTS.map((c, i) => [`${c.titel}<small>${c.de}</small>`, `#/chanten/${i + 1}`]), a === 'chanten')}${auf('Hare-Krishna-Verse', '#/krishna', KRISHNA.map((c, i) => [`${c.titel}<small>${c.de}</small>`, `#/krishna/${i + 1}`]), a === 'krishna')}${auf('Gelassenheit', '#/gelassenheit', [['Situation durcharbeiten', '#/gelassenheit/fall'], ['Fünf Wege aus dem Groll', '#/gelassenheit/3'], ['Trockenübung', '#/gelassenheit/5'], ['Nachricht prüfen', '#/gelassenheit/nachricht'], ['Sieben Tage Gelassenheit', '#/gelassenheit/7']], a === 'gelassenheit')}${auf('Ayurveda', '#/ayurveda', [['Selbsttest', '#/ayurveda/3'], ['Essen', '#/ayurveda/4'], ['Bewegung', '#/ayurveda/6'], ['Schlaf und Ruhe', '#/ayurveda/7'], ['Dein Tag heute', '#/ayurveda/8']], a === 'ayurveda')}${auf('Üben', '', [['Weisheitskarten', '#/ueben'], ['Zehn direkte Fragen', '#/ueben/2'], ['Deine Antworten', '#/ueben/3']], a === 'ueben')}</nav>`;
   const weg0 = dialog(d), weg = () => { d.classList.add('zu'); setTimeout(weg0, ruhig.matches ? 0 : 220); }; $('.dkn', d).onclick = weg; $('.dkn', d).focus({ preventScroll: true });
   d.onclick = e => { if (e.target === d) weg(); if (e.target.closest('a')) weg0(); }; d.onkeydown = e => { if (e.key === 'Escape') weg(); };
   let x0 = null; d.addEventListener('touchstart', e => x0 = e.touches[0].clientX, { passive: true }); d.addEventListener('touchend', e => { if (x0 !== null && e.changedTouches[0].clientX - x0 < -70) weg(); });
@@ -609,8 +663,8 @@ function route() {
   if (sitzungZu) sitzungZu(); halt();
   const [, a = '', b = '', c = ''] = location.hash.split('/'); document.title = 'Buddhismus verstehen | Interaktiver Grundkurs';
   const male = () => {
-    if (a === 'lektion') S.lektion(+b, c ? c - 1 : 0); else if (a === 'meditation') S.meditation(b); else if (a === 'gelassenheit') S.gelassenheit(b); else if (a === 'ueben') S.ueben(b); else if (a === 'chanten') S.chanten(+b); else if (a === 'krishna') S.krishna(+b); else if (a === 'ayurveda') S.ayurveda(b); else S.start();
-    const t = { lektion: '', '': '', krishna: 'chanten' }[a] ?? a; $$('.nav li a').forEach(n => n.getAttribute('href') === (t ? `#/${t}` : '#/') ? n.setAttribute('aria-current', 'page') : n.removeAttribute('aria-current'));
+    if (a === 'lektion') S.lektion(+b, c ? c - 1 : 0); else if (a === 'meditation') S.meditation(b); else if (a === 'training') S.training(b); else if (a === 'gelassenheit') S.gelassenheit(b); else if (a === 'ueben') S.ueben(b); else if (a === 'chanten') S.chanten(+b); else if (a === 'krishna') S.krishna(+b); else if (a === 'ayurveda') S.ayurveda(b); else S.start();
+    const t = { lektion: '', '': '', krishna: 'chanten', training: 'meditation' }[a] ?? a; $$('.nav li a').forEach(n => n.getAttribute('href') === (t ? `#/${t}` : '#/') ? n.setAttribute('aria-current', 'page') : n.removeAttribute('aria-current'));
     $$('.zeig').forEach(e => io.observe(e)); if (!erst) { scrollTo(0, 0); if (!$('.sitz')) ($('.seite:not([inert]) :is(h1,h2)', main) || $('h1,h2', main))?.focus({ preventScroll: true }); } erst = false;
   };
   if (document.startViewTransition && !ruhig.matches && !erst && !b.match(/^[a-z]/)) document.startViewTransition(male); else male();

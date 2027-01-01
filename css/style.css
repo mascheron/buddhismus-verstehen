@@ -235,7 +235,7 @@ body.deckan{overflow:hidden;padding:0}
 .sitz .mala{width:min(74vw,46svh,400px);flex:none;overflow:visible}
 .sitz .atmen{animation:atem 10s ease-in-out infinite;transform-origin:0 0}.sitz.pause .atmen{animation-play-state:paused}
 .sitz .perle{transition:fill .8s,r .8s}
-.sitz .ansage{font:400 clamp(1.35rem,4.8vw,1.95rem)/1.35 var(--titel);text-align:center;max-width:25ch;min-height:5.5em;display:grid;place-items:center;text-wrap:balance}.ansage span{animation:auftauchen 2s}
+.sitz .ansage{font:400 clamp(1.35rem,4.8vw,1.95rem)/1.35 var(--titel);text-align:center;max-width:25ch;min-height:4.6em;display:grid;place-items:center;text-wrap:balance}.ansage span{animation:auftauchen 2s}
 .sitz .ich{font:700 1.15rem var(--ui);color:#f5c27a;height:1.6em;text-align:center}
 .sitz .kn{background:#f29a3c;color:#22152a}.sitz .chip{background:#ffffff14;box-shadow:inset 0 0 0 1.5px #ffffff44;color:#f6efdf}.sitz .chip[aria-pressed=true]{background:#f6efdf;color:#22152a}
 .sitz p{max-width:42ch;text-align:center;color:#d5d2e2}
@@ -315,3 +315,19 @@ main{padding-bottom:56px}
 
 @media(max-width:380px){.sitz{padding-left:10px;padding-right:10px}.sitz .oben{gap:2px}.sitz .oben button{padding:0 5px;gap:5px;font-size:1rem}}
 .med.chk b[lang=sa]{font:600 1.3rem/1.25 var(--lese)}
+
+/* Entspannung und Achtsamkeit */
+.reihen{display:grid;gap:14px;margin:22px 0 28px}a.med.chk .cnr svg{width:28px}
+.sitz .mala{transition:transform 2.2s ease-out,filter 2.2s}.sitz.spann .mala{transform:scale(.84);filter:saturate(1.5) brightness(1.15);transition-duration:.9s}.sitz.spann .atmen{animation-play-state:paused}
+@media (max-width:1099px){.uebungen{display:grid!important;overflow:visible;margin-inline:0!important;padding:0 0 14px}:is(.reihen,.uebungen) a.med.chk{flex:none;grid-template-columns:58px 1fr;justify-items:start;text-align:left;padding:16px}:is(.reihen,.uebungen) a.med b{font-size:1.24rem}}
+
+/* Geräusche und Spulen in der Sitzung */
+.sitz .grund{width:100%;max-width:640px;margin-top:10px}.sitz .gwahl{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin-inline:-20px;padding:4px 20px 8px;position:relative}.sitz .gwahl::-webkit-scrollbar{display:none}
+.sitz .gr{display:flex;align-items:center;gap:7px;flex:none;white-space:nowrap}.sitz .gr svg,.sitz .gzeile svg{width:22px;flex:none}
+.sitz .gzeile{display:flex;align-items:center;gap:10px}.sitz .gzeile button{min-height:46px;display:flex;align-items:center;gap:8px;font:700 1rem var(--ui);color:#f6efdf;white-space:nowrap;padding:0 4px}.sitz .gan[aria-pressed=false]{opacity:.65}.sitz .gzeile input{flex:1;min-width:60px;accent-color:#f29a3c}
+.sitz .spul[hidden]{display:none}.sitz .ring,.sitz .knauf{touch-action:none;cursor:grab;pointer-events:all}.sitz .ring{pointer-events:stroke}.sitz .knauf{fill:#fff6e2;stroke:#f29a3c;stroke-width:6;outline-offset:4px}.sitz.zieht .knauf{r:23px;cursor:grabbing}.sitz.zieht .perle{transition:none}
+.sitz .uhrzeit{font:700 24px var(--ui);fill:#f6efdf;opacity:.75;pointer-events:none}.sitz.zieht .uhrzeit{font-size:30px;opacity:1}
+@media(min-width:700px){.sitz .gwahl{flex-wrap:wrap;justify-content:center;overflow:visible}}
+/* läuft die Meditation, bleibt nur die Lautstärke des gewählten Geräuschs; alles andere gibt es in der Pause */
+.sitz :is(.gwahl,.st,.to,.grund input){transition:opacity .5s,visibility .5s}.sitz.ruhe :is(.gwahl,.st,.to),.sitz .grund:not(.mit) input{opacity:0;visibility:hidden}.sitz.ruhe .gan{display:none}.sitz.ruhe .gzeile{min-height:46px;max-width:340px;margin-inline:auto}
+.sitz .knopf.still{color:#f6efdf;box-shadow:inset 0 0 0 2px #ffffff66}
