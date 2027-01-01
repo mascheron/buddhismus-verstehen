@@ -492,12 +492,17 @@ function fallbogen() {
 
 /* Kartenstapel: links wischen nimmt die nächste, rechts holt die vorige zurück, Tippen dreht um */
 let stapel = null, oben = 0;
+/* Der Reihe nach: erst das Dhammapada nach Versnummer, dann die übrigen Lehrreden */
+const versNr = c => +(c[1].match(/Dhammapada (\d+)/) || [0, 1e4])[1];
+const gereiht = () => [...KARTEN].sort((a, b) => versNr(a) - versNr(b));
 function kartenstapel(el) {
-  stapel = stapel || mische(KARTEN); const n = stapel.length, k = i => stapel[(i % n + n) % n];
+  const reihe = () => z.kartenfolge === 'reihe';
+  if (!stapel) { stapel = reihe() ? gereiht() : mische(KARTEN); oben = reihe() ? z.kartenort || 0 : 0; } const n = KARTEN.length, k = i => stapel[(i % n + n) % n];
   const html = c => `<span><i class="v"><span class="kb">${ART.scene(c[3]).replace(/role="img" aria-label="[^"]*"/, 'aria-hidden="true"')}</span><span class="kt"><b>${c[0]}</b><small>${c[1]}</small></span></i><i class="h" aria-hidden="true">${lotus()}<span>${c[2]}</span></i></span>`;
-  el.innerHTML = `<div class="stapel"></div><div class="stnav"><button class="pfeilkn" aria-label="Vorige Karte">${IC.links}</button><span class="klein" aria-live="polite"></span><button class="pfeilkn" aria-label="Nächste Karte">${IC.rechts}</button></div>`;
+  el.innerHTML = `<div class="kfolge" role="group" aria-label="Reihenfolge"><button class="chip" data-f="mix"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3.500c2 0 3.200 1 4.300 2.600l2.600 4.300c1 1.700 2.300 2.600 4.300 2.600H21M3 16.500h3.500c1.500 0 2.600-.6 3.500-1.600M13.900 8.600C14.900 7.600 16 7 17.700 7H21M18.500 4.300 21.200 7l-2.700 2.700M18.500 13.800l2.700 2.700-2.700 2.700"/></svg>Mischen</button><button class="chip" data-f="reihe">Der Reihe nach</button></div><div class="stapel"></div><div class="stnav"><button class="pfeilkn" aria-label="Vorige Karte">${IC.links}</button><span class="klein" aria-live="polite"></span><button class="pfeilkn" aria-label="Nächste Karte">${IC.rechts}</button></div>`;
   const st = $('.stapel', el), [v, w] = $$('.pfeilkn', el); let fliegt = false;
   const male = von => {
+    if (reihe()) { z.kartenort = (oben % n + n) % n; sichern(); }
     st.innerHTML = [2, 1].map(d => `<div class="ziehen unter u${d}" aria-hidden="true">${html(k(oben + d))}</div>`).join('') + `<button class="ziehen" aria-label="Weisheitskarte, tippen zum Umdrehen">${html(k(oben))}</button>`;
     $('.klein', el).textContent = `${(oben % n + n) % n + 1} von ${n}`; const c = $('button.ziehen', st); let x0 = null, y0, t0, dx = 0, gezogen = false;
     if (von) { c.style.transition = 'none'; c.style.transform = `translateX(${von * 120}%) rotate(${von * 16}deg)`; c.getBoundingClientRect(); c.style.transition = ''; c.style.transform = ''; }
@@ -509,11 +514,19 @@ function kartenstapel(el) {
     c.onkeydown = e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { e.preventDefault(); wirf(d, true); } };
   };
   const wirf = (d, fokus) => { if (fliegt) return; summ(8); const c = $('button.ziehen', st); if (d < 0) { oben--; male(-1); } else { fliegt = true; c.style.transform = 'translate(-130%,6%) rotate(-18deg)'; st.style.setProperty('--zug', 1); setTimeout(() => { fliegt = false; if (!st.isConnected) return; st.style.removeProperty('--zug'); oben++; male(); if (fokus) $('button.ziehen', st).focus({ preventScroll: true }); }, ruhig.matches ? 0 : 280); } if (d < 0 && fokus) $('button.ziehen', st).focus({ preventScroll: true }); };
-  v.onclick = () => wirf(-1); w.onclick = () => wirf(1); male();
+  const zeigFolge = () => $$('.kfolge .chip', el).forEach(b => b.setAttribute('aria-pressed', (b.dataset.f === 'reihe') === reihe()));
+  /* „Mischen“ mischt bei jedem Tippen neu, „Der Reihe nach“ geht von der offenen Karte aus weiter */
+  $$('.kfolge .chip', el).forEach(b => b.onclick = () => {
+    if (fliegt || b.dataset.f === 'reihe' && reihe()) return; const jetzt = k(oben); z.kartenfolge = b.dataset.f; summ(12);
+    if (reihe()) { stapel = gereiht(); oben = stapel.indexOf(jetzt); } else { do stapel = mische(KARTEN); while (stapel[0] === jetzt); oben = 0; }
+    sichern(); zeigFolge(); fliegt = true; st.classList.add('mischt'); const d = ruhig.matches ? 0 : 1;
+    setTimeout(() => male(), 280 * d); setTimeout(() => { fliegt = false; st.classList.remove('mischt'); }, 620 * d);
+  });
+  v.onclick = () => wirf(-1); w.onclick = () => wirf(1); zeigFolge(); male();
 }
 S.ueben = seite => {
   document.title = 'Üben | Buddhismus verstehen'; const offen = z.falsch.length;
-  deck([blatt(`<div class="teil"><h1 tabindex="-1">Weisheitskarten</h1><p class="klein" style="margin:.4em 0 0">Wischen für die nächste, tippen zum Umdrehen.</p><div id="karten"></div></div>`),
+  deck([blatt(`<div class="teil kteil"><h1 tabindex="-1">Weisheitskarten</h1><p class="klein khinweis" style="margin:.4em 0 0">Wischen für die nächste, tippen zum Umdrehen.</p><div id="karten"></div></div>`),
     blatt(`<div class="teil zeig"><h2>Zehn direkte Fragen</h2><p>${offen ? `Zuerst kommen die ${offen === 1 ? 'eine Frage' : offen + ' Fragen'}, bei ${offen === 1 ? 'der' : 'denen'} du zuletzt danebenlagst.` : 'Gemischt aus allen Lektionen.'}</p><div class="tool" id="q"></div></div>`),
     blatt(`<div class="teil zeig"><h2>Deine Antworten</h2><div id="not"></div></div>`)], { farbe: '#4b3574', start: +seite ? seite - 1 : 0, pfad: '#/ueben' });
   kartenstapel($('#karten'));

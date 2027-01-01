@@ -254,12 +254,13 @@ body.deckan{overflow:hidden;padding:0}
 .pegel{font:400 2.6rem var(--titel);text-align:center;color:var(--hue-text)}
 
 /* Üben */
-.stapel{position:relative;width:min(100%,340px,calc((100dvh - 440px)*.714));min-width:230px;aspect-ratio:5/7;margin:22px auto 0}
-.ziehen{position:absolute;inset:0;width:100%;height:100%;perspective:1300px;display:block;touch-action:pan-y;user-select:none;-webkit-user-select:none;transition:transform .32s cubic-bezier(.2,.9,.3,1)}
+/* Die Karte wächst mit dem Text: alle Seiten liegen im selben Rasterfeld, die längste bestimmt die Höhe */
+.stapel{display:grid;width:min(100%,360px);min-height:clamp(330px,calc(100dvh - 400px),480px);margin:16px auto 0}
+.ziehen{grid-area:1/1;position:relative;width:100%;min-width:0;perspective:1300px;display:grid;touch-action:pan-y;user-select:none;-webkit-user-select:none;transition:transform .32s cubic-bezier(.2,.9,.3,1)}
 .unter{pointer-events:none}.u1{transform:translateY(calc(14px*(1 - var(--zug,0)))) scale(calc(.95 + .05*var(--zug,0)))}.u2{transform:translateY(calc(28px - 14px*var(--zug,0))) scale(calc(.9 + .05*var(--zug,0)))}.unter .v{filter:brightness(.8)}
-.ziehen>span{display:block;position:absolute;inset:0;transform-style:preserve-3d;transition:transform .9s cubic-bezier(.3,1.15,.4,1)}.ziehen.offen>span{transform:rotateY(180deg)}
-.ziehen i{position:absolute;inset:0;font-style:normal;border-radius:22px;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex;flex-direction:column}
-.ziehen .v{background:var(--nacht);color:#fff8e9}.ziehen .v .kb{height:46%;flex:none}.ziehen .v .kt{flex:1;display:flex;flex-direction:column;justify-content:center;padding:14px 22px;text-align:center;gap:12px}
+.ziehen>span{display:grid;min-width:0;transform-style:preserve-3d;transition:transform .9s cubic-bezier(.3,1.15,.4,1)}.ziehen.offen>span{transform:rotateY(180deg)}
+.ziehen i{grid-area:1/1;min-width:0;overflow-wrap:break-word;font-style:normal;border-radius:22px;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex;flex-direction:column}
+.ziehen .v{background:var(--nacht);color:#fff8e9}.ziehen .v .kb{height:clamp(90px,calc(100dvh - 625px),210px);flex:none}.ziehen .v .kt{flex:1 0 auto;display:flex;flex-direction:column;justify-content:center;padding:14px 22px;text-align:center;gap:12px}
 .ziehen .v b{font:400 1.32rem/1.27 var(--titel)}.ziehen small{font:400 1rem var(--ui);opacity:.85}
 .ziehen .h{background:var(--flaeche);transform:rotateY(180deg);padding:30px 26px;justify-content:center;text-align:center;box-shadow:inset 0 0 0 2px var(--safran);font-size:1.28rem;gap:16px;align-items:center}.ziehen .h svg{width:84px}
 .fest{position:fixed;inset:0;z-index:60;background:#12152b;color:#fff8e9;display:grid;place-items:center;text-align:center;padding:24px;animation:auftauchen .6s;overflow:auto}
@@ -287,7 +288,13 @@ main{padding-bottom:56px}
 @keyframes flackern{0%,100%{scale:1 1}30%{scale:.96 1.05}60%{scale:1.04 .96}}
 .kopfbild .fl1{animation:flackern 1.7s ease-in-out infinite}.kopfbild .fl2{animation:flackern 1.15s ease-in-out infinite reverse}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;animation-delay:0s!important;transition-duration:.01ms!important}.fall{display:none}.zeig{opacity:1;transform:none}.rain,.drift{transform:none}}
-#karten .stnav{max-width:340px;margin:44px auto 0}
+#karten .stnav{max-width:360px;margin:40px auto 0}
+.kfolge{display:flex;justify-content:center;gap:10px;margin-top:14px;flex-wrap:wrap}.kfolge .chip{display:inline-flex;align-items:center;gap:.45em}.kfolge svg{width:1.25em;height:1.25em;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+/* Niedrige Bildschirme: alles enger, damit die ganze Karte ohne Scrollen sichtbar ist */
+@media (max-height:760px){.kteil h1{font-size:1.7rem;margin:0}.kteil .khinweis{display:none}.kfolge{margin-top:6px}.kfolge .chip{padding:.35em 1em}.stapel{margin-top:10px;min-height:clamp(280px,calc(100dvh - 365px),480px)}
+.ziehen .v .kb{height:clamp(56px,calc(100dvh - 570px),150px)}.ziehen .v .kt{padding:10px 16px;gap:6px}.ziehen .v b{font-size:1.16rem;line-height:1.24}.ziehen small{font-size:.94rem}.ziehen .h{padding:18px 20px;font-size:1.18rem;gap:10px}.ziehen .h svg{width:64px}}
+.mischt .ziehen>span{animation:mischen .62s ease-in-out}.mischt .u1>span{animation-name:mischenl}.mischt .u2>span{animation-name:mischenr}
+@keyframes mischen{45%{transform:scale(.93) rotate(2deg)}}@keyframes mischenl{45%{transform:translateX(-34%) rotate(-11deg) scale(.9)}}@keyframes mischenr{45%{transform:translateX(34%) rotate(11deg) scale(.88)}}
 @media(min-width:1100px) and (max-width:1339px){.nav li svg{display:none}.nav li a{padding:0 11px}}
 
 /* Menü */
