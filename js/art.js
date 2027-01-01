@@ -317,6 +317,52 @@
           + `<path d="M396,640C410,560 440,520 452,462C460,420 500,404 540,400C590,392 640,396 680,408C730,420 744,456 756,506C768,552 800,580 812,640Z" fill="#4a4b55"/><path d="M680,408C730,420 744,456 756,506C768,552 800,580 812,640H700C716,560 690,470 680,408Z" fill="#35363f"/><path d="M470,560C500,520 500,470 520,430M590,600C600,540 580,500 600,450" stroke="#64656f" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M500,408C540,394 640,392 690,410C640,404 560,408 500,408Z" fill="#6d8a66"/>`
           + sitter(596, 404, .6, { ...FIG, shadow: '#2b3230' }) + sp(430, 560, 1.15, 1) + sp(792, 560, 1.15, -1) + wv(556, 18, '#2f6470', 2.4) + wv(604, 20, '#245360', 3.8) + wv(654, 16, '#193f4c', .7) + water(69, 570, 700, '#f3f7f2', 26) + birds(830, 200, '#2f4c5a')
       };
+    },
+    schriften() {
+      const blatt = (x, y, w, c, d) => `<g transform="translate(${x} ${y})"><rect x="${-w / 2}" y="-9" width="${w}" height="18" rx="3" fill="${c}"/><path d="M${-w / 2 + 22},-3H${w / 2 - 22}M${-w / 2 + 22},3H${w / 2 - 40}" stroke="${d}" stroke-width="2" stroke-dasharray="9 4 15 5 6 4"/><circle cx="${-w * .2}" r="3.500" fill="#3a2418"/><circle cx="${w * .2}" r="3.500" fill="#3a2418"/></g>`;
+      const korb = (x, c, d) => `<g transform="translate(${x} 508)"><path d="M-74,0H74L58,104C40,114 -40,114 -58,104Z" fill="${c}"/><path d="M-72,20H72M-69,42H69M-65,64H65M-62,86H62" stroke="${d}" stroke-width="6" stroke-dasharray="16 9" fill="none"/><path d="M-36,0L-28,108M0,0V110M36,0L28,108" stroke="${d}" stroke-width="4" opacity=".6"/><ellipse rx="76" ry="14" fill="${d}"/><ellipse rx="62" ry="9" fill="#2a1b1c"/><g>${[-38, -14, 12, 36].map((a, i) => `<rect x="${a - 9}" y="${-54 - i % 2 * 16}" width="18" height="${58 + i % 2 * 16}" rx="4" fill="${['#e8c98d', '#d9b36f', '#f0d9a4', '#c99c56'][i]}"/><rect x="${a - 9}" y="${-36 - i % 2 * 16}" width="18" height="7" fill="#b4482a"/>`).join('')}</g></g>`;
+      return {
+        defs: lin('s1', [[0, '#1c1a38'], [.6, '#4a2f45'], [1, '#6e4238']]) + rad('s2', [[0, '#ffdf9a', .95], [.35, '#f0a552', .45], [1, '#f0a552', 0]]),
+        body: `<rect width="1200" height="700" fill="#24305c"/>` + stars(41, 150, 420) + `<circle cx="700" cy="190" r="30" fill="#fff3cf"/><path fill-rule="evenodd" d="M0,0H1200V720H0ZM360,420V300C360,170 470,92 600,60C730,92 840,170 840,300V420Z" fill="url(#s1)"/><path d="M360,420V300C360,170 470,92 600,60C730,92 840,170 840,300V420" fill="none" stroke="#8a5236" stroke-width="16"/><path d="M0,420H1200V720H0Z" fill="#3b2430"/><path d="M0,420H1200V434H0Z" fill="#8a5236"/>`
+          + glow('s2', 600, 420, 360) + korb(330, '#a86a35', '#7c4822') + korb(870, '#a86a35', '#7c4822') + korb(600, '#b97a3e', '#8a5228')
+          + `<path d="M150,640H1050L1100,720H100Z" fill="#6a3d2a"/><path d="M150,640H1050V652H146Z" fill="#9a5c38"/>` + blatt(600, 668, 520, '#f0d9a4', '#6a4526') + blatt(590, 690, 540, '#e2c487', '#6a4526')
+          + `<g transform="translate(196 640)"><path d="M-44,-18C-44,4 44,4 44,-18L66,-26C60,-12 50,-6 40,2L26,10H-26L-40,2Z" fill="#c98a3a"/><g class="fl1"><path d="M58,-26C44,-46 58,-60 62,-84C74,-62 78,-44 64,-26Z" fill="#ffb64e"/><path d="M60,-28C53,-42 60,-50 63,-62C69,-50 70,-40 64,-28Z" fill="#fff0bd"/></g></g>` + glow('s2', 258, 580, 150)
+      };
+    },
+    lehrreden() {
+      const reh = (x, k, f) => `<g transform="translate(${x} 566) scale(${k * f} ${k})"><path d="M-92,-30C-104,-62 -78,-88 -30,-90C6,-92 30,-96 44,-118C52,-134 52,-152 60,-166L82,-176L112,-160C114,-152 106,-148 96,-148L86,-146C88,-120 84,-84 62,-58C66,-40 62,-26 44,-20L70,-8C72,0 64,2 56,0L10,-12C-20,-8 -48,-8 -62,-14L-30,-2C-28,4 -36,6 -44,4L-88,-8C-98,-12 -96,-20 -92,-30Z" fill="#b5713a"/><path d="M-60,-16C-20,-8 20,-12 46,-22C60,-40 74,-60 80,-92C66,-60 20,-36 -60,-16Z" fill="#8f5228"/><path d="M62,-166C50,-178 44,-190 46,-202C60,-198 70,-188 74,-174Z" fill="#9c5f30"/><g fill="#f4d9ac">${[[-66, -62], [-46, -72], [-28, -60], [-8, -72], [10, -60], [-50, -48], [28, -78]].map(([a, b]) => `<circle cx="${a}" cy="${b}" r="4.500"/>`).join('')}</g><circle cx="86" cy="-162" r="3.400" fill="#2a1b1c"/></g>`;
+      return {
+        defs: lin('r1', [[0, '#5fa3ad'], [.55, '#c8dcb8'], [1, '#f7e6b4']]) + rad('r2', [[0, '#fff8dd', 1], [1, '#ffe9a8', 0]]),
+        body: sky('r1') + glow('r2', 600, 290, 420) + ridge(151, 500, 110, 9, '#8fb9a2') + ridge(153, 540, 70, 12, '#6fa08a') + mist(71, 520, '#fff6d6', .7)
+          + palm(150, 590, 270, 24, '#4b7a62') + palm(1060, 590, 280, -24, '#4b7a62') + palm(1130, 600, 210, 18, '#4b7a62') + palm(70, 600, 200, -16, '#4b7a62')
+          + `<path d="M-20,566C300,548 900,548 1220,568V720H-20Z" fill="#5f9160"/><path d="M-20,628C300,612 900,612 1220,632V720H-20Z" fill="#477a50"/>`
+          + `<path d="M500,590C520,520 560,520 572,478H628C640,520 680,520 700,590Z" fill="#c98a2c"/><path d="M540,478H660V494H540ZM480,586H720V606H480Z" fill="#e2a83e"/><g class="wheel">${spokes(600, 300, 150, '#d9922a', 20)}</g>${spokes(600, 300, 112, '#f2c465', 3)}` + reh(342, 1, 1) + reh(858, 1, -1) + grass(73, 650, '#386645', 110) + birds(830, 150, '#3f6b70')
+      };
+    },
+    chanten() {
+      const welle = r => `<path d="M${600 - r},300A${r},${r * .86} 0 0 1 ${600 + r},300" fill="none" stroke="#ffd894" stroke-width="3" stroke-dasharray="2 13" stroke-linecap="round" opacity="${(1.05 - r / 620).toFixed(2)}"/>`;
+      const kerze = (x, y, k) => `<g transform="translate(${x} ${y}) scale(${k})"><rect x="-7" y="-46" width="14" height="46" rx="2" fill="#f4e4c0"/><g class="fl2"><path d="M0,-46C-11,-60 -3,-70 0,-88C4,-70 11,-60 0,-46Z" fill="#ffb64e"/><path d="M0,-48C-5,-56 -2,-62 0,-72C3,-62 5,-56 0,-48Z" fill="#fff0bd"/></g></g>`;
+      return {
+        defs: lin('c1', [[0, '#161636'], [.5, '#47305f'], [.8, '#a3546a'], [1, '#e59a6c']]) + rad('c2', [[0, '#ffe2a6', .9], [.4, '#f5a765', .4], [1, '#f5a765', 0]]),
+        body: sky('c1') + stars(43, 110, 300) + glow('c2', 600, 420, 430) + ridge(161, 500, 120, 9, '#5d3a63') + ridge(163, 550, 70, 12, '#472d54')
+          + [230, 310, 390, 470, 550].map(welle).join('')
+          + temple(600, 560, 1.2, { wall: '#4b2f4f', dark: '#33213f', lamp: '#ffcf7a', roof: '#6b3550', roof2: '#4a3a5c', gold: '#d99a4a' })
+          + `<path d="M-20,566C300,552 900,552 1220,568V720H-20Z" fill="#2c1f3d"/>` + sitter(330, 628, .68, FIG) + sitter(870, 628, .68, { ...FIG, skin: '#8c5638' }) + sitter(600, 654, .86, { ...FIG, skin: '#a9684a' })
+          + [[120, 660, 1], [196, 682, 1.2], [460, 690, 1.1], [742, 690, 1.1], [1004, 682, 1.2], [1084, 660, 1]].map(a => kerze(...a)).join('')
+      };
+    },
+    ayurveda() {
+      const kraut = (x, y, k, c, d) => `<g transform="translate(${x} ${y}) scale(${k})"><path d="M0,0C-4,-60 4,-130 0,-190" stroke="${d}" stroke-width="6" fill="none" stroke-linecap="round"/>${[[-30, -40, -60], [30, -58, 60], [-32, -88, -54], [32, -104, 54], [-26, -134, -44], [26, -148, 44], [0, -182, 0]].map(([a, b, w]) => `<path d="${petal(62, 24)}" transform="translate(${a * .1} ${b}) rotate(${w})" fill="${c}"/>`).join('')}</g>`;
+      const schale = (x, y, w, c, d, f) => `<g transform="translate(${x} ${y})"><path d="M${-w},0C${-w * .9},${w * .75} ${-w * .4},${w * .9} 0,${w * .9}S${w * .9},${w * .75} ${w},0Z" fill="${c}"/><ellipse rx="${w}" ry="${w * .2}" fill="${d}"/><path d="M${-w * .84},2C${-w * .4},${-w * .5} ${w * .4},${-w * .5} ${w * .84},2C${w * .4},${w * .16} ${-w * .4},${w * .16} ${-w * .84},2Z" fill="${f}"/></g>`;
+      return {
+        defs: lin('a1', [[0, '#8fc4b4'], [.6, '#e3ecc4'], [1, '#fbe6ae']]) + rad('a2', [[0, '#fffbe2', 1], [1, '#fff0b8', 0]]),
+        body: sky('a1') + glow('a2', 840, 190, 340) + `<circle cx="840" cy="190" r="48" fill="#fffbe9"/>` + ridge(171, 470, 130, 9, '#9fc7a2') + ridge(173, 520, 80, 12, '#7db08a') + mist(77, 500, '#fffbe0', .8)
+          + kraut(120, 580, 1.25, '#3f7d54', '#2f5f42') + kraut(230, 590, .95, '#5c9a5c', '#3d6e45') + kraut(1080, 586, 1.25, '#3f7d54', '#2f5f42') + kraut(980, 592, .9, '#6aa562', '#3d6e45')
+          + `<path d="M-20,560H1220V720H-20Z" fill="#a5683a"/><path d="M-20,560H1220V576H-20Z" fill="#c98a54"/><path d="M-20,618H1220M-20,668H1220" stroke="#8a5229" stroke-width="3" opacity=".6"/>`
+          + schale(360, 520, 74, '#b4482a', '#8f3620', '#eab02e') + schale(820, 522, 70, '#2f6f78', '#22545c', '#c9562e')
+          + `<g transform="translate(590 470)"><path d="M70,-120L96,-128L40,40L14,34Z" fill="#8a5a38"/><path d="M-96,0C-92,80 -60,104 -44,116L-58,138H58L44,116C60,104 92,80 96,0Z" fill="#6e6a6c"/><ellipse rx="96" ry="20" fill="#4f4b50"/><path d="M-74,2C-40,-22 40,-22 74,2C40,14 -40,14 -74,2Z" fill="#5c9a5c"/><path d="M62,-118C64,-132 100,-142 104,-128L40,40L14,34Z" fill="#a87048"/></g>`
+          + lotus(470, 636, .8, ROSA) + [[680, 612], [712, 622], [696, 634]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="13" fill="#d9692a"/><circle cx="${x - 4}" cy="${y - 4}" r="4" fill="#f2a866"/>`).join('') + leaf(760, 604, 1.8, 60, '#3f7d54') + leaf(800, 622, 1.6, 100, '#5c9a5c') + birds(300, 170, '#4b7a70')
+      };
     }
   };
 
@@ -328,7 +374,7 @@
 
   const FILTER = `<filter id="weich" x="-20%" y="-200%" width="140%" height="500%"><feGaussianBlur stdDeviation="14 5"/></filter><filter id="weich2" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="18"/></filter>`;
   const ALT = {
-    erwachen: 'Der Buddha sitzt unter dem Bodhibaum, am Himmel steht der Morgenstern', ueberblick: 'Ein weißer Stupa mit goldener Spitze zwischen Palmen', dukkha: 'Ein Mensch allein in einem kleinen Boot auf dunklem Wasser im Regen', ursache: 'Ein großes Feuer in der Nacht, Falter fliegen hinein', aufhoeren: 'Eine offene Lotosblüte auf einem stillen See im Morgenlicht', weg: 'Ein Pfad windet sich durch Hügel zu einer Sonne in Form des achtspeichigen Rades', weisheit: 'Eine Gestalt sitzt auf einem Gipfel über dem Wolkenmeer', ethik: 'Zwei Menschen begegnen sich auf einer Brücke, einer reicht dem anderen eine Gabe', sammlung: 'Eine Gestalt meditiert vor dem vollen Mond auf stillem Wasser', vergaenglich: 'Der Wind trägt rote und goldene Blätter von einem Baum', verweilungen: 'Vier farbige Laternen steigen in den Abendhimmel, Menschen schauen zu', kloster: 'Vier Mönche gehen mit ihren Schalen im Morgenlicht an einem Tempel vorbei', gelassen: 'Eine Gestalt sitzt ruhig auf einem Felsen, um den die Brandung schlägt'
+    erwachen: 'Der Buddha sitzt unter dem Bodhibaum, am Himmel steht der Morgenstern', ueberblick: 'Ein weißer Stupa mit goldener Spitze zwischen Palmen', dukkha: 'Ein Mensch allein in einem kleinen Boot auf dunklem Wasser im Regen', ursache: 'Ein großes Feuer in der Nacht, Falter fliegen hinein', aufhoeren: 'Eine offene Lotosblüte auf einem stillen See im Morgenlicht', weg: 'Ein Pfad windet sich durch Hügel zu einer Sonne in Form des achtspeichigen Rades', weisheit: 'Eine Gestalt sitzt auf einem Gipfel über dem Wolkenmeer', ethik: 'Zwei Menschen begegnen sich auf einer Brücke, einer reicht dem anderen eine Gabe', sammlung: 'Eine Gestalt meditiert vor dem vollen Mond auf stillem Wasser', vergaenglich: 'Der Wind trägt rote und goldene Blätter von einem Baum', verweilungen: 'Vier farbige Laternen steigen in den Abendhimmel, Menschen schauen zu', kloster: 'Vier Mönche gehen mit ihren Schalen im Morgenlicht an einem Tempel vorbei', gelassen: 'Eine Gestalt sitzt ruhig auf einem Felsen, um den die Brandung schlägt', schriften: 'Drei Körbe voller Palmblatt-Handschriften im Licht einer Öllampe', lehrreden: 'Zwei Hirsche ruhen neben dem goldenen Rad der Lehre', chanten: 'Drei Mönche rezitieren am Abend bei Kerzenlicht vor einem Tempel', ayurveda: 'Mörser, Gewürzschalen und Kräuter auf einem Tisch im Morgenlicht'
   };
   /* Jede Ausgabe bekommt eigene IDs, damit sich Verläufe auf einer Seite nicht überschreiben */
   let nr = 0;

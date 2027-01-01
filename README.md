@@ -4,8 +4,10 @@ Interaktiver Grundkurs auf Deutsch zu den Vier Edlen Wahrheiten und dem Edlen Ac
 
 Live: https://vier-edle-wahrheiten.vercel.app
 
-- **Kurs:** zwölf Lektionen mit Illustrationen, interaktiven Übungen, persönlichen Fragen und Quiz
-- **Meditieren:** acht geführte Meditationen mit Klangschale und optionaler Stimme
+- **Kurs:** vierzehn Lektionen mit Illustrationen, interaktiven Übungen, persönlichen Fragen und Quiz
+- **Meditieren:** 24 geführte Meditationen mit aufgenommener Stimme, Klangschale und Meeresrauschen
+- **Chanten:** 30 bekannte Pali-Rezitationen mit deutscher Übertragung, Ton zum Mitsprechen und Mālā
+- **Ayurveda:** Alltagstipps zu Ernährung, Bewegung, Schlaf und Tagesablauf (eigene indische Tradition, nicht Lehre des Buddha)
 - **Gelassenheit:** Übungen für den Umgang mit schwierigen Menschen
 - **Üben:** Weisheitskarten, gemischte Fragen, eigene Notizen
 
@@ -15,7 +17,9 @@ Statische Seite ohne Build-Schritt und ohne externe Abhängigkeiten.
 
 | Datei | Inhalt |
 | --- | --- |
-| `js/content.js` | alle Texte: Lektionen, Fragen, Meditationen, Karten |
+| `js/content.js` | Lektionen, Fragen, Karten |
+| `js/meditationen.js`, `js/chanten.js`, `js/ayurveda.js`, `js/funde.js` | Texte der übrigen Bereiche |
+| `audio/`, `js/zeiten.js` | Aufnahmen und ihre Zeitmarken; wer Texte ändert, muss die Aufnahme neu erzeugen |
 | `js/art.js` | alle Illustrationen als SVG |
 | `js/app.js` | Navigation und interaktive Bausteine |
 | `css/style.css` | Gestaltung |
@@ -26,3 +30,5 @@ Lokal starten: `python3 -m http.server`
 Fortschritt und Notizen werden ausschließlich im Browser gespeichert (`localStorage`).
 
 Schriften: Yatra One, Alegreya und Alegreya Sans, alle unter der SIL Open Font License.
+
+Stimmen: computererzeugt. Meditationen mit Supertonic 3 (Modell unter OpenRAIL-M), Pali mit Kokoro 82M (Apache 2.0). Die Pali-Aussprache ist eine Annäherung über eine Hindi-Stimme. Kanonische Pali-Texte wurden mit der Mahāsaṅgīti-Ausgabe auf SuttaCentral abgeglichen.
