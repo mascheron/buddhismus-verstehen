@@ -309,8 +309,9 @@ main{padding-bottom:56px}
 .chant{padding:26px 0 30px}.seite>.chant{margin-top:0}.chant header{text-align:center}.chant h2{font-family:var(--lese);font-weight:600;font-size:clamp(1.9rem,7vw,2.6rem);color:var(--hue-text)}.chant .cde{font:400 1.3rem var(--titel);margin:.3em 0 .5em}.chant header .klein{margin:0}
 .cspiel{display:flex;align-items:center;justify-content:center;gap:18px;margin:16px 0 10px}.cspiel .reihe{gap:7px;margin-bottom:8px}.cspiel .chip{min-height:44px;padding:.3em .8em;font-size:1.03rem}
 .cplay{width:136px;flex:none;transition:transform .2s}.cplay:active{transform:scale(.94)}.cplay svg{display:block;width:100%}.cp{fill:var(--linie);transition:fill .5s}.cp.voll{fill:var(--safran)}
-.czeilen{list-style:none;padding:0;margin:10px 0 16px}.czeilen li{margin:0}.czeilen button{display:block;width:100%;padding:13px 16px;border-radius:16px;transition:background .3s,transform .3s}.czeilen .pi{display:block;font:600 1.34rem/1.35 var(--lese)}.czeilen .dt{display:block;font:400 1.08rem/1.4 var(--ui);color:var(--leise);margin-top:3px}.czeilen button.an{background:color-mix(in srgb,var(--hue) 16%,var(--flaeche));transform:scale(1.015)}
+.czeilen{list-style:none;padding:0;margin:10px 0 16px}.czeilen li{margin:0}.czeilen button{display:block;width:100%;padding:13px 16px;border-radius:16px;transition:background .3s,transform .3s}.czeilen .dv{display:block;font:400 1.3rem/1.5 Yatra,var(--titel);color:var(--hue);margin-bottom:2px}:root[data-licht=dunkel] .czeilen .dv{color:color-mix(in srgb,var(--hue) 45%,#ffe3bb)}.czeilen .pi{display:block;font:600 1.34rem/1.35 var(--lese)}.czeilen .dt{display:block;font:400 1.08rem/1.4 var(--ui);color:var(--leise);margin-top:3px}.czeilen button.an{background:color-mix(in srgb,var(--hue) 16%,var(--flaeche));transform:scale(1.015)}
 .sitz .reihe{justify-content:center}.sitz.schlaf .ansage span{opacity:.85}
 .nav a{min-width:0}@media(max-width:379px){.nav a{font-size:.78rem}}
 
 @media(max-width:380px){.sitz{padding-left:10px;padding-right:10px}.sitz .oben{gap:2px}.sitz .oben button{padding:0 5px;gap:5px;font-size:1rem}}
+.med.chk b[lang=sa]{font:600 1.3rem/1.25 var(--lese)}
