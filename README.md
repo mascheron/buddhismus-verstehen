@@ -31,4 +31,4 @@ Fortschritt und Notizen werden ausschließlich im Browser gespeichert (`localSto
 
 Schriften: Yatra One, Alegreya und Alegreya Sans, alle unter der SIL Open Font License.
 
-Stimmen: computererzeugt. Meditationen mit Supertonic 3 (Modell unter OpenRAIL-M), Pali mit Kokoro 82M (Apache 2.0). Die Pali-Aussprache ist eine Annäherung über eine Hindi-Stimme. Kanonische Pali-Texte wurden mit der Mahāsaṅgīti-Ausgabe auf SuttaCentral abgeglichen.
+Stimmen: computererzeugt. Meditationen mit ElevenLabs (Modell Eleven v4, Stimme „Ela“), Pali mit Kokoro 82M (Apache 2.0). Die Pali-Aussprache ist eine Annäherung über eine Hindi-Stimme. Kanonische Pali-Texte wurden mit der Mahāsaṅgīti-Ausgabe auf SuttaCentral abgeglichen.
