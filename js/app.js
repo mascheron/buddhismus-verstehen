@@ -16,6 +16,7 @@ const I = (d, x = '') => `<svg viewBox="0 0 24 24" fill="none" stroke="currentCo
 const IC = {
   links: I('<path d="M15 5l-7 7 7 7"/>'), rechts: I('<path d="M9 5l7 7-7 7"/>'), zu: I('<path d="M6 6l12 12M18 6L6 18"/>'),
   ton: I('<path d="M5 11c0 5 3 8 7 8s7-3 7-8zM3 11h18M12 3v4"/>'), stumm: I('<path d="M5 11c0 5 3 8 7 8s7-3 7-8zM3 11h18M4 3l16 18"/>'), stimme: I('<path d="M4 5h16v11H11l-4 4v-4H4zM8 10.500h8"/>'),
+  sonne: I('<circle cx="12" cy="12" r="4.500"/><path d="M12 2v2.500M12 19.500V22M2 12h2.500M19.500 12H22M5 5l1.700 1.700M17.300 17.300L19 19M5 19l1.700-1.700M17.300 6.700L19 5"/>'),
   mond: I('<path d="M19 14.500A8 8 0 019.500 5 8 8 0 1019 14.500z"/>'), haken: I('<circle cx="12" cy="12" r="10"/><path d="M7.500 12.500l3 3 6-7"/>'), kreis: I('<circle cx="12" cy="12" r="10"/>')
 };
 const BLATT = 'M0,0C-9,-5 -12,3 -8,10C-5,15 -1,18 0,27C1,18 5,15 8,10C12,3 9,-5 0,0Z';
@@ -187,14 +188,13 @@ S.start = () => {
   const n = KURS.filter(k => z.fertig[k.id]).length, naechste = KURS.findIndex(k => !z.fertig[k.id]), alle = n === KURS.length;
   const blaetter = ruhig.matches ? '' : [8, 24, 63, 82, 94].map((l, i) => `<svg class="fall" style="left:${l}%;--dx:${i % 2 ? -90 : 110}px;animation-duration:${13 + i * 3}s;animation-delay:${-i * 4.3}s" viewBox="-13 -6 26 34" aria-hidden="true"><path d="${BLATT}" fill="${i % 2 ? '#3a6157' : '#5b8a72'}"/></svg>`).join('');
   const k = KARTEN[Math.floor(Date.now() / 864e5) % KARTEN.length];
-  setze(`<section class="held"><button class="licht" aria-label="Hell oder dunkel">${IC.mond}</button><div class="bild b-breit">${ART.held()}</div><div class="bild b-schmal">${ART.scene('erwachen')}</div>${blaetter}
+  setze(`<section class="held"><div class="bild b-breit">${ART.held()}</div><div class="bild b-schmal">${ART.scene('erwachen')}</div>${blaetter}
     <div class="text"><h1 tabindex="-1">Buddhismus verstehen</h1><p>Zwölf Lektionen zu den Vier Edlen Wahrheiten und dem Achtfachen Pfad. Mit Meditationen und Übungen für schwierige Menschen.</p><div class="reihe"><a class="knopf" href="#/lektion/${alle ? 1 : naechste + 1}">${n && !alle ? 'Weiter mit Lektion ' + (naechste + 1) : alle ? 'Noch einmal von vorn' : 'Kurs beginnen'}</a><a class="knopf still" href="#/meditation">Meditieren</a></div></div></section>
     <section class="block breit"><div class="kursraster"><div class="mandala-halt">${mandala()}<div class="stand"><b>${n} von ${KURS.length} Blättern</b><span class="klein">${alle ? 'Dein Mandala ist vollendet.' : 'Jede Lektion färbt ein Blatt deines Mandalas.'}${z.runde > 1 ? ` Runde ${z.runde}.` : ''}</span>${alle ? '<p style="margin-top:14px"><button class="knopf" id="los">Mandala loslassen</button></p>' : ''}</div></div>
     <div><h2>Der Weg durch den Kurs</h2><ol class="liste" style="margin-top:14px">${KURS.map((l, i) => `<li class="${z.fertig[l.id] ? 'fertig' : ''}"><a href="#/lektion/${i + 1}" data-i="${i}">${mini(l)}<span><b style="color:var(--tinte)">${i + 1}. ${l.titel}</b>${l.zusatz ? l.zusatz : l.pali}, ${l.min} Minuten</span><span class="haken">${z.fertig[l.id] ? IC.haken : IC.kreis}<span class="sr">${z.fertig[l.id] ? 'abgeschlossen' : 'offen'}</span></span></a></li>`).join('')}</ol></div></div></section>
     <section class="impuls block"><div class="breit zeig"><blockquote>${k[0]}</blockquote><p class="klein">${k[1]}</p><p>${k[2]}</p></div></section>
     <section class="block breit" id="inst"></section>`);
   $$('.liste a').forEach(a => { const m = $(`.mandala a[data-i="${a.dataset.i}"]`); a.onmouseenter = a.onfocus = () => m.classList.add('hell'); a.onmouseleave = a.onblur = () => m.classList.remove('hell'); });
-  $('.licht').onclick = () => { z.licht = document.documentElement.dataset.licht === 'dunkel' ? 'hell' : 'dunkel'; sichern(); licht(); };
   if (alle) $('#los').onclick = loslassen; installiere();
 };
 
@@ -390,6 +390,9 @@ function surprise() {
 }
 $('#ueb').innerHTML = `<svg viewBox="-92 -100 184 122" aria-hidden="true">${ART.lotus()}</svg>Surprise`; $('#ueb').onclick = surprise;
 
+$('.kopf a').innerHTML = `${rad('var(--safran)')}<span>Buddhismus<i> verstehen</i></span>`;
+$('#hell').onclick = () => { z.licht = document.documentElement.dataset.licht === 'dunkel' ? 'hell' : 'dunkel'; sichern(); licht(); };
+
 /* ---------- Vollbild ---------- */
 const vb = $('#voll'), vbIst = () => document.fullscreenElement || document.webkitFullscreenElement;
 const vbZeig = () => { const a = !!vbIst(); vb.innerHTML = a ? I('<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>') : I('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>'); vb.setAttribute('aria-label', a ? 'Vollbild beenden' : 'Vollbild'); vb.title = vb.getAttribute('aria-label'); };
@@ -409,7 +412,7 @@ addEventListener('beforeinstallprompt', e => { e.preventDefault(); frageInstall 
 addEventListener('appinstalled', () => { frageInstall = null; toast('Die App ist installiert'); const e = $('#inst'); if (e) e.hidden = true; });
 
 /* ---------- Rahmen ---------- */
-function licht() { const d = z.licht ? z.licht === 'dunkel' : matchMedia('(prefers-color-scheme:dark)').matches; document.documentElement.dataset.licht = d ? 'dunkel' : 'hell'; $('meta[name=theme-color]').content = d ? '#12152b' : '#1a1d3b'; }
+function licht() { const d = z.licht ? z.licht === 'dunkel' : matchMedia('(prefers-color-scheme:dark)').matches; document.documentElement.dataset.licht = d ? 'dunkel' : 'hell'; $('#hell').innerHTML = d ? IC.sonne : IC.mond; $('#hell').setAttribute('aria-label', d ? 'Helle Ansicht' : 'Dunkle Ansicht'); $('meta[name=theme-color]').content = d ? '#12152b' : '#1a1d3b'; }
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change', licht); licht();
 const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('da'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -6% 0px' });
 addEventListener('scroll', () => { const l = $('.leiste'); if (l) { const h = document.documentElement.scrollHeight - innerHeight; l.style.transform = `scaleX(${h > 0 ? Math.min(1, scrollY / h) : 0})`; } }, { passive: true });
