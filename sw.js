@@ -1,6 +1,6 @@
 /* Erst Netz, dann Speicher: neue Fassungen erscheinen sofort, ohne Internet läuft die letzte weiter. */
-const CACHE = 'buddhismus-v2';
-const DATEIEN = ['/', '/manifest.json', '/css/style.css', '/js/art.js', '/js/content.js', '/js/app.js', '/icons/icon.svg', '/icons/icon-192.png',
+const CACHE = 'buddhismus-v3';
+const DATEIEN = ['/', '/manifest.json', '/css/style.css', '/js/art.js', '/js/content.js', '/js/funde.js', '/js/app.js', '/icons/icon.svg', '/icons/icon-192.png',
   '/fonts/alegreya-latin-ext-wght-italic.woff2',
   '/fonts/alegreya-latin-ext-wght-normal.woff2',
   '/fonts/alegreya-latin-wght-italic.woff2',
