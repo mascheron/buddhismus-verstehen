@@ -1,16 +1,24 @@
 {
-  "name": "Vier Edle Wahrheiten",
-  "short_name": "Edle Wahrheiten",
-  "description": "Interaktiver Space zu den Vier Edlen Wahrheiten",
+  "name": "Buddhismus Grundkurs",
+  "short_name": "Buddhismus",
+  "description": "Interaktiver Grundkurs zu den zentralen Lehren des Buddhismus mit Weisheitskarten und Übungen",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#f7f3ee",
+  "background_color": "#f8f4ef",
   "theme_color": "#c4a574",
+  "orientation": "portrait",
   "icons": [
     {
       "src": "/icon-192.png",
       "sizes": "192x192",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
     }
   ]
 }
