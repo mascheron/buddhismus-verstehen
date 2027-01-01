@@ -338,3 +338,11 @@ main{padding-bottom:56px}
 /* läuft die Meditation, bleibt nur die Lautstärke des gewählten Geräuschs; alles andere gibt es in der Pause */
 .sitz :is(.gwahl,.st,.to,.grund input){transition:opacity .5s,visibility .5s}.sitz.ruhe :is(.gwahl,.st,.to),.sitz .grund:not(.mit) input{opacity:0;visibility:hidden}.sitz.ruhe .gan{display:none}.sitz.ruhe .gzeile{min-height:46px;max-width:340px;margin-inline:auto}
 .sitz .knopf.still{color:#f6efdf;box-shadow:inset 0 0 0 2px #ffffff66}
+
+/* Yoga und Chi Gong */
+.figrund{display:block;position:relative;width:92px;aspect-ratio:1}.figrund svg{width:100%!important;height:100%;display:block}.figrund i{position:absolute;right:-2px;bottom:-2px;width:30px;height:30px;border-radius:50%;background:var(--flaeche);color:var(--bodhi);display:grid;place-items:center}.figrund i svg{width:26px!important;height:26px}
+.akut .figrund{width:84px}.figliste .med,.reihen .med:has(.figrund){grid-template-columns:92px 1fr!important}.med .fremd{display:block;font:italic 400 1.02rem var(--lese);color:var(--hue-text);margin-bottom:2px}
+.sitz.turnt .mala{width:min(88vw,48svh,460px)}.sitz .buehne{pointer-events:none}.sitz.turnt .uhrzeit{opacity:.95;paint-order:stroke;stroke:#1a1230;stroke-width:4px;stroke-linejoin:round}
+.sitz .buehne .nebel{animation:ziehen 26s ease-in-out infinite alternate}@keyframes ziehen{from{transform:translateX(-26px)}to{transform:translateX(26px)}}.sitz.turnt .ansage{min-height:4.2em}
+@media(max-width:1099px){.figliste a.med{flex:none;justify-items:start;text-align:left;padding:14px;align-items:center}}
+.sitz.turnt .mala{margin-bottom:14px}.deva{flex-wrap:wrap}

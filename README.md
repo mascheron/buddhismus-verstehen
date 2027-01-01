@@ -7,6 +7,7 @@ Live: https://vier-edle-wahrheiten.vercel.app
 - **Kurs:** vierzehn Lektionen mit Illustrationen, interaktiven Übungen, persönlichen Fragen und Quiz
 - **Meditieren:** 32 geführte Meditationen mit aufgenommener Stimme, Klangschale und elf Naturgeräuschen, laufen auch bei gesperrtem Handy weiter
 - **Entspannung und Achtsamkeit:** je zehn geführte Übungen Progressive Muskelentspannung, Autogenes Training und Achtsamkeit mit dem höheren Selbst
+- **Yoga und Chi Gong:** je zehn Übungen für Einsteiger mit animierter Figur und gesprochener Anleitung (indische und chinesische Traditionen, nicht Lehre des Buddha)
 - **Chanten:** 30 bekannte Pali-Rezitationen mit deutscher Übertragung, Ton zum Mitsprechen und Mālā
 - **Hare-Krishna-Verse:** 22 Mantras und Verse auf Sanskrit mit deutscher Übertragung und Ton (hinduistische Bhakti-Tradition, nicht Lehre des Buddha)
 - **Weisheiten zum Chanten:** 30 kurze Verse zum Loslassen und Glücklichsein, eigene Texte sowie gemeinfreie Zeilen und Mantras mit Quelle, mit Ton
@@ -22,9 +23,10 @@ Statische Seite ohne Build-Schritt und ohne externe Abhängigkeiten.
 | --- | --- |
 | `js/content.js` | Lektionen, Fragen, erste Karten |
 | `js/karten.js` | Weitere Weisheitskarten |
-| `js/meditationen.js`, `js/training.js`, `js/chanten.js`, `js/krishna.js`, `js/weisheiten.js`, `js/ayurveda.js`, `js/funde.js` | Texte der übrigen Bereiche |
+| `js/meditationen.js`, `js/training.js`, `js/bewegung.js`, `js/chanten.js`, `js/krishna.js`, `js/weisheiten.js`, `js/ayurveda.js`, `js/funde.js` | Texte der übrigen Bereiche |
 | `js/natur.js` | Naturgeräusche, im Browser errechnet (Worker), jedes Mal neu gewürfelt |
 | `audio/`, `js/zeiten.js` | Aufnahmen und ihre Zeitmarken; wer Texte ändert, muss die Aufnahme neu erzeugen |
+| `js/figur.js` | Gelenkfigur für Yoga und Chi Gong: Haltungen als Koordinaten, Übergänge werden errechnet |
 | `js/art.js` | alle Illustrationen als SVG |
 | `js/app.js` | Navigation und interaktive Bausteine |
 | `css/style.css` | Gestaltung |
