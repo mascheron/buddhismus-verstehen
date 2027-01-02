@@ -39,6 +39,8 @@ Eine Sitzung wird im Browser zu einer einzigen Tonspur zusammengesetzt (`spurBau
 
 Deutsch ist der Grundtext. Die Wörterbücher `js/en-*.js` ordnen jedem deutschen Wortlaut die Übersetzung zu: Inhalte werden beim Start ersetzt, feste Texte in `js/app.js` stehen in `tr('…')` oder `` tr`…` ``. Wer einen deutschen Text ändert, ändert den Eintrag im Wörterbuch mit, sonst erscheint dort wieder Deutsch. Gesprochen wird nur auf Deutsch und im Original.
 
+Chrome darf die Seite nicht selbst übersetzen (`notranslate` in `index.html`), sonst macht es aus der englischen Fassung wieder Deutsch.
+
 Lokal starten: `python3 -m http.server`
 
 Fortschritt und Notizen werden ausschließlich im Browser gespeichert (`localStorage`).

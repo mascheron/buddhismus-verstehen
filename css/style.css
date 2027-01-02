@@ -387,5 +387,5 @@ main{padding-bottom:56px}
 :root:not([data-ton=de]) .nurorig{display:none}
 @media(prefers-reduced-motion:reduce){#ton::after{transition:none}}
 /* Einstellungen im Menü: Sprache der Texte */
-.einst{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 12px;padding:0 0 12px;font:400 1rem var(--ui)}.einst>b{font-size:1.1rem}.einst p{grid-column:1/-1;margin:0;color:var(--leise);font-size:.94rem}
-.sprachen{display:flex;padding:3px;border-radius:99px;background:color-mix(in srgb,var(--tinte) 12%,var(--flaeche))}.sprachen button{min-height:44px;padding:0 14px;border-radius:99px;font:700 1rem var(--ui);color:var(--tinte)}.sprachen [aria-pressed=true]{background:var(--robe);color:var(--robe-auf)}
+.einst{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 8px;padding:0 0 12px;font:400 1rem var(--ui)}.einst>b{font-size:1.1rem}.einst p{flex-basis:100%;margin:0;color:var(--leise);font-size:.94rem}
+.sprachen{display:flex;padding:3px;border-radius:99px;background:color-mix(in srgb,var(--tinte) 12%,var(--flaeche))}.sprachen button{min-height:44px;padding:0 11px;border-radius:99px;font:700 1rem var(--ui);color:var(--tinte)}.sprachen [aria-pressed=true]{background:var(--robe);color:var(--robe-auf)}
