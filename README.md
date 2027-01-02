@@ -1,6 +1,6 @@
 # Buddhismus verstehen
 
-Interaktiver Grundkurs auf Deutsch zu den Vier Edlen Wahrheiten und dem Edlen Achtfachen Pfad, als installierbare Web-App (PWA).
+Interaktiver Grundkurs auf Deutsch und Englisch zu den Vier Edlen Wahrheiten und dem Edlen Achtfachen Pfad, als installierbare Web-App (PWA).
 
 Live: https://vier-edle-wahrheiten.vercel.app
 
@@ -31,10 +31,13 @@ Statische Seite ohne Build-Schritt und ohne externe Abhängigkeiten.
 | `js/art.js` | alle Illustrationen als SVG |
 | `js/thangka.js` | die 50 Bilder zu den Mantras als SVG, Bewegung über die Klassen `tk-*` in `css/style.css` |
 | `js/app.js` | Navigation und interaktive Bausteine |
+| `js/sprache.js`, `js/en-*.js` | Umschalten zwischen Deutsch und Englisch (Menü, Einstellungen) und die englischen Wörterbücher |
 | `css/style.css` | Gestaltung |
 | `sw.js` | Offline-Betrieb; bei neuen Dateien die Liste ergänzen |
 
 Eine Sitzung wird im Browser zu einer einzigen Tonspur zusammengesetzt (`spurBau` in `js/app.js`), damit sie im Hintergrund weiterläuft. Dafür müssen `med-`, `krishna-`, `weisheit-`, `mantra-`, `stille-48` und `gong-48` dasselbe Format haben: MP3, 48 kHz, mono, 64 kbit/s konstant, ohne Bit-Reservoir.
+
+Deutsch ist der Grundtext. Die Wörterbücher `js/en-*.js` ordnen jedem deutschen Wortlaut die Übersetzung zu: Inhalte werden beim Start ersetzt, feste Texte in `js/app.js` stehen in `tr('…')` oder `` tr`…` ``. Wer einen deutschen Text ändert, ändert den Eintrag im Wörterbuch mit, sonst erscheint dort wieder Deutsch. Gesprochen wird nur auf Deutsch und im Original.
 
 Lokal starten: `python3 -m http.server`
 

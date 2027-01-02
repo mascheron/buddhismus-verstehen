@@ -1,7 +1,7 @@
 /* Erst Netz, dann Speicher: neue Fassungen erscheinen sofort, ohne Internet läuft die letzte weiter. */
-const CACHE = 'buddhismus-v12';
+const CACHE = 'buddhismus-v13';
 const TON = 'buddhismus-audio';
-const DATEIEN = ['/', '/manifest.json', '/css/style.css', '/js/art.js', '/js/content.js', '/js/karten.js', '/js/meditationen.js', '/js/training.js', '/js/figur.js', '/js/bewegung.js', '/js/natur.js', '/js/chanten.js', '/js/krishna.js', '/js/weisheiten.js', '/js/mantras.js', '/js/thangka.js', '/js/ayurveda.js', '/js/zeiten.js', '/js/funde.js', '/js/app.js', '/icons/icon.svg', '/icons/icon-192.png',
+const DATEIEN = ['/', '/manifest.json', '/css/style.css', '/js/art.js', '/js/content.js', '/js/karten.js', '/js/meditationen.js', '/js/training.js', '/js/figur.js', '/js/bewegung.js', '/js/natur.js', '/js/chanten.js', '/js/krishna.js', '/js/weisheiten.js', '/js/mantras.js', '/js/thangka.js', '/js/ayurveda.js', '/js/zeiten.js', '/js/funde.js', '/js/sprache.js', '/js/en-oberflaeche.js', '/js/en-kurs.js', '/js/en-ueben.js', '/js/en-chanten.js', '/js/app.js', '/icons/icon.svg', '/icons/icon-192.png',
   '/fonts/alegreya-latin-ext-wght-italic.woff2',
   '/fonts/alegreya-latin-ext-wght-normal.woff2',
   '/fonts/alegreya-latin-wght-italic.woff2',
