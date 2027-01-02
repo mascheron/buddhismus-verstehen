@@ -18,6 +18,6 @@
     const q = s => document.querySelector(s), marke = (s, a) => q(s).setAttribute(a, tr(q(s).getAttribute(a)));
     document.documentElement.lang = 'en'; document.title = tr(document.title); marke('meta[name=description]', 'content');
     q('.sprung').textContent = tr('Zum Inhalt'); q('.marke').textContent = tr('Buddhismus verstehen');
-    marke('#burger', 'aria-label'); marke('.kopf a', 'aria-label'); marke('#ton', 'aria-label'); marke('.nav', 'aria-label');
+    marke('#burger', 'aria-label'); marke('.kopf a', 'aria-label'); marke('.nav', 'aria-label');
   };
 })();

@@ -854,16 +854,10 @@ Object.assign(window.EN ??= {}, {
     "Course",
   "Die deutsche Aufnahme fehlt hier noch. Du hörst das Original.":
     "The German recording is still missing here. You are hearing the original.",
-  "Chants auf Deutsch":
-    "Chants in German",
-  "Chants im Original":
-    "Chants in the original",
   "Chants und Mantras jetzt auf Deutsch":
     "Chants and mantras now in German",
   "Chants und Mantras jetzt im Original":
     "Chants and mantras now in the original",
-  "Gesprochene Chants auf Deutsch":
-    "Spoken chants in German",
   "Dhp 81, der Fels":
     "Dhp 81, the rock",
   "MN 22, das Floß":
@@ -906,10 +900,16 @@ Object.assign(window.EN ??= {}, {
     "off",
   "Einstellungen":
     "Settings",
+  "Textsprache":
+    "Text language",
+  "Audiosprache":
+    "Audio language",
+  "Original":
+    "Original",
+  "Audio gilt für Chants und Mantras. Meditationen sind immer auf Deutsch.":
+    "Audio applies to chants and mantras. Meditations are always in German.",
   "Sprache":
     "Language",
-  "Gesprochen wird auf Deutsch und im Original.":
-    "The voices speak German and the original languages.",
   "Überraschung":
     "Surprise",
   "Überrasch mich":
