@@ -399,11 +399,11 @@
   }
   window.ART = {
     names: Object.keys(scenes),
-    scene(name, cls = '') { return huelle(scenes[name](), W, ALT[name], cls); },
+    scene(name, cls = '') { return huelle(scenes[name](), W, tr(ALT[name]), cls); },
     held() {
       W = 1800;
       const s = scenes.erwachen(1175); W = 1200;
-      return huelle(s, 1800, ALT.erwachen);
+      return huelle(s, 1800, tr(ALT.erwachen));
     },
     lotus: (k = 1) => lotus(0, 0, k, ROSA), petal, spokes, leaf
   };
