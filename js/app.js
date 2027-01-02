@@ -6,7 +6,7 @@ const main = $('#inhalt');
 const ruhig = matchMedia('(prefers-reduced-motion:reduce)');
 
 /* ---------- Speicher: alles bleibt im Browser ---------- */
-const LEER = { fertig: {}, notizen: {}, falsch: [], faelle: [], plan: {}, minuten: 0, sitzungen: 0, runde: 1, licht: null, ton: true, vorlesen: true, grund: 'Stille', routine: {}, training: {}, laut: .67, grundAus: false };
+const LEER = { fertig: {}, notizen: {}, falsch: [], faelle: [], plan: {}, minuten: 0, sitzungen: 0, runde: 1, licht: null, ton: true, vorlesen: true, grund: 'Stille', routine: {}, training: {}, laut: .67, grundAus: false, sprache: 'orig' };
 let z = { ...LEER };
 try { z = { ...LEER, ...JSON.parse(localStorage.getItem('buddhismus-kurs') || '{}') }; } catch (e) { /* privater Modus */ }
 const sichern = () => { try { localStorage.setItem('buddhismus-kurs', JSON.stringify(z)); return true; } catch (e) { return false; } };
@@ -60,6 +60,9 @@ const mische = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const
 const spuren = new Map(), stimmeEl = new Audio(); stimmeEl.preload = 'auto';
 const spurUrl = id => `audio/${id}.mp3?v=${ZEITEN.v}`;
 const lade = id => { if (!spuren.has(id)) spuren.set(id, fetch(spurUrl(id)).then(r => { if (!r.ok) throw r; return r.blob(); }).then(b => URL.createObjectURL(b)).catch(e => { spuren.delete(id); throw e; })); return spuren.get(id); };
+/* Sprache der gesprochenen Verse: 'orig' oder 'de'. Deutsche Fassungen heißen <id>-de; was schon deutsch ist, hat keine. */
+const sprechId = id => z.sprache === 'de' && ZEITEN[id + '-de'] ? id + '-de' : id, beideSpuren = ids => ids.flatMap(id => ZEITEN[id + '-de'] ? [id, id + '-de'] : [id]);
+let sprachWechsel = null;
 let spielRaf = 0, spielNr = 0;
 const halt = () => { spielNr++; cancelAnimationFrame(spielRaf); stimmeEl.pause(); stimmeEl.volume = 1; if (lang) { URL.revokeObjectURL(lang.url); lang = null; stimmeEl.dataset.id = ''; medien(null); } };
 /* spielt [von, bis] einer Spur, meldet die Zeit und das Ende */
@@ -562,23 +565,23 @@ S.chanten = nr => {
     <a class="akut" href="#/krishna" style="margin:8px 0 34px"><span><h2>Hare-Krishna-Verse</h2><span>${KRISHNA.length} Mantras und Weisheiten auf Sanskrit, aus der hinduistischen Bhakti-Tradition.</span></span>${lotus()}</a>
     ${CHANTGRUPPEN.map(([g, n]) => `<section class="mgr"><h2>${n}</h2><div class="medliste">${CHANTS.map((c, i) => [c, i]).filter(([c]) => c.g === g).map(([c, i]) => `<a class="med chk" href="#/chanten/${i + 1}"><span class="cnr">${i + 1}</span><span><b lang="pi">${c.titel}</b><span class="klein">${c.de}</span></span></a>`).join('')}</div></section>`).join('')}
     <section class="mgr"><h2>So klingt Pali</h2><p class="spalte" style="margin-inline:0">Pali liest sich fast, wie man es schreibt. Tippe auf ein Beispiel, um es zu hören.</p><div class="laute">${LAUTE.map((l, i) => `<button class="laut" data-l="${i}"><b lang="pi">${l[0]}</b><span>${l[1]}</span><i lang="pi">${l[2]}</i></button>`).join('')}</div></section>
-    <section class="mgr spalte" style="margin-inline:0"><h2>Warum chanten?</h2><p>Jahrhundertelang war Rezitieren die einzige Art, die Lehre zu bewahren. Bis heute beginnt und endet der Tag im Kloster damit. Der gleichmäßige Atem beruhigt, die Worte geben dem Geist einen Platz zum Ausruhen.</p><p>Du musst nicht schön singen und nichts glauben. Ein gleichmäßiger Ton genügt.</p><p class="klein">Die Pali-Stimme ist am Computer erzeugt und folgt den Pali-Lauten. Im Kloster klingt es getragener, und jedes Land hat seine eigene Melodie.</p><p><button class="knopf still" id="off">Alle Aufnahmen offline speichern</button></p></section></div>`, '#8a3f5c');
+    <section class="mgr spalte" style="margin-inline:0"><h2>Warum chanten?</h2><p>Jahrhundertelang war Rezitieren die einzige Art, die Lehre zu bewahren. Bis heute beginnt und endet der Tag im Kloster damit. Der gleichmäßige Atem beruhigt, die Worte geben dem Geist einen Platz zum Ausruhen.</p><p>Du musst nicht schön singen und nichts glauben. Ein gleichmäßiger Ton genügt.</p><p class="klein">Die Pali-Stimme ist am Computer erzeugt und folgt den Pali-Lauten. Im Kloster klingt es getragener, und jedes Land hat seine eigene Melodie.</p><p>Oben in der Leiste stellst du die Stimme um: <b>Orig</b> spricht das Original, <b>DE</b> die deutsche Übersetzung. Das gilt für alle Verse.</p><p><button class="knopf still" id="off">Alle Aufnahmen offline speichern</button></p></section></div>`, '#8a3f5c');
   $$('.laut').forEach(b => b.onclick = () => { const Z = ZEITEN.laute[b.dataset.l]; $$('.laut').forEach(x => x.classList.toggle('an', x === b)); spiel('laute', ...Z, { ende: () => b.classList.remove('an') }).catch(() => toast('Ton konnte nicht geladen werden')); });
-  $('#off').onclick = e => alleSpeichern(e.target, ['laute', 'stille-24', 'gong-24', ...CHANTS.map(c => 'chant-' + c.id)]);
+  $('#off').onclick = e => alleSpeichern(e.target, ['laute', 'stille-24', 'gong-24', 'stille-48', 'gong-48', ...beideSpuren(CHANTS.map(c => 'chant-' + c.id))]);
 };
 S.krishna = nr => {
   document.title = 'Hare-Krishna-Verse | Buddhismus verstehen'; if (nr && KRISHNA[nr - 1]) return chant(nr - 1, BHAKTI);
   setze(`<div class="kopfbild">${ART.scene('krishna')}</div><div class="breit"><header class="lkopf"><div class="deva"><span lang="sa">हरे कृष्ण</span><span lang="sa">Hare Krishna</span></div><h1 tabindex="-1"><span style="white-space:nowrap">Hare Krishna:</span> Verse und Mantras</h1><p class="lead spalte" style="margin-inline:0">${KRISHNA.length} Mantras und Weisheiten auf Sanskrit, für Gelassenheit, Ruhe, Liebe, Karma und Weisheit. Hör zu, lies mit, sprich nach.</p><p class="spalte" style="margin-inline:0">Diese Verse gehören zur hinduistischen Bhakti-Tradition, dem Weg der liebenden Hingabe an Krishna. Sie sind nicht Lehre des Buddha. Gemeinsam ist beiden Wegen das Loslassen und der ruhige Geist.</p><p class="reihe"><a class="knopf" href="#/krishna/1">Mit dem Mahāmantra beginnen</a><a href="#/chanten">Zu den Pali-Versen</a></p></header>
     ${KRISHNAGRUPPEN.map(([g, n]) => `<section class="mgr"><h2>${n}</h2><div class="medliste">${KRISHNA.map((c, i) => [c, i]).filter(([c]) => c.g === g).map(([c, i]) => `<a class="med chk" href="#/krishna/${i + 1}"><span class="cnr">${i + 1}</span><span><b lang="sa">${c.titel}</b><span class="klein">${c.de}</span></span></a>`).join('')}</div></section>`).join('')}
-    <section class="mgr spalte" style="margin-inline:0"><h2>So wird gechantet</h2><p>Japa heißt das leise Wiederholen eines Mantras auf einer Kette mit 108 Perlen. Eine Runde mit dem Mahāmantra dauert etwa zwanzig Minuten. Du kannst mit neun Wiederholungen anfangen.</p><p class="klein">Die Sanskrit-Stimme ist am Computer erzeugt und spricht die Verse, sie singt nicht. Die Übersetzungen sind eigene Übertragungen.</p><p><button class="knopf still" id="off">Alle Aufnahmen offline speichern</button></p></section></div>`, '#a35a12');
-  $('#off').onclick = e => alleSpeichern(e.target, ['stille-48', 'gong-48', ...KRISHNA.map(c => 'krishna-' + c.id)]);
+    <section class="mgr spalte" style="margin-inline:0"><h2>So wird gechantet</h2><p>Japa heißt das leise Wiederholen eines Mantras auf einer Kette mit 108 Perlen. Eine Runde mit dem Mahāmantra dauert etwa zwanzig Minuten. Du kannst mit neun Wiederholungen anfangen.</p><p class="klein">Die Sanskrit-Stimme ist am Computer erzeugt und spricht die Verse, sie singt nicht. Die Übersetzungen sind eigene Übertragungen.</p><p>Oben in der Leiste stellst du die Stimme um: <b>Orig</b> spricht das Original, <b>DE</b> die deutsche Übersetzung. Das gilt für alle Verse.</p><p><button class="knopf still" id="off">Alle Aufnahmen offline speichern</button></p></section></div>`, '#a35a12');
+  $('#off').onclick = e => alleSpeichern(e.target, ['stille-48', 'gong-48', ...beideSpuren(KRISHNA.map(c => 'krishna-' + c.id))]);
 };
 S.weisheiten = nr => {
   document.title = 'Weisheiten zum Chanten | Buddhismus verstehen'; if (nr && WEISHEITEN[nr - 1]) return chant(nr - 1, WORTE);
   setze(`<div class="kopfbild">${ART.scene('aufhoeren')}</div><div class="breit"><header class="lkopf"><h1 tabindex="-1">Weisheiten zum Chanten</h1><p class="lead spalte" style="margin-inline:0">${WEISHEITEN.length} kurze Verse zum Loslassen und Glücklichsein. Hör zu, sprich mit, wiederhole sie, bis sie von allein weiterklingen.</p><p class="spalte" style="margin-inline:0">Die meisten deutschen Verse sind für diesen Kurs geschrieben, in der Art heutiger Achtsamkeitslehrer. Dazu kommen Zeilen von Laozi, Teresa von Ávila und Angelus Silesius und zehn alte indische Mantras aus Upanischaden und Yoga. Sie stammen nicht vom Buddha.</p><p class="reihe"><a class="knopf" href="#/weisheiten/1">Mit dem Atem beginnen</a><a href="#/chanten">Zu den Pali-Versen</a></p></header>
     ${WEISHEITSGRUPPEN.map(([g, n]) => `<section class="mgr"><h2>${n}</h2><div class="medliste">${WEISHEITEN.map((c, i) => [c, i]).filter(([c]) => c.g === g).map(([c, i]) => `<a class="med chk" href="#/weisheiten/${i + 1}"><span class="cnr">${i + 1}</span><span><b${g === 'mantra' ? ' lang="sa"' : ''}>${c.titel}</b><span class="klein">${c.de}</span></span></a>`).join('')}</div></section>`).join('')}
-    <section class="mgr spalte" style="margin-inline:0"><h2>So wird es ein Chant</h2><p>Bleib auf einem Ton, der dir leichtfällt, und lass jede Zeile mit dem Ausatmen ausklingen. Nach ein paar Runden kannst du leiser werden, bis du den Vers nur noch denkst.</p><p class="klein">Die Stimmen sind am Computer erzeugt. Sie sprechen die Verse, sie singen nicht.</p><p><button class="knopf still" id="off">Alle Aufnahmen offline speichern</button></p></section></div>`, '#2f6f73');
-  $('#off').onclick = e => alleSpeichern(e.target, ['stille-48', 'gong-48', ...WEISHEITEN.map(c => 'weisheit-' + c.id)]);
+    <section class="mgr spalte" style="margin-inline:0"><h2>So wird es ein Chant</h2><p>Bleib auf einem Ton, der dir leichtfällt, und lass jede Zeile mit dem Ausatmen ausklingen. Nach ein paar Runden kannst du leiser werden, bis du den Vers nur noch denkst.</p><p class="klein">Die Stimmen sind am Computer erzeugt. Sie sprechen die Verse, sie singen nicht.</p><p>Oben in der Leiste stellst du die Stimme um: <b>Orig</b> spricht das Original, <b>DE</b> die deutsche Übersetzung. Das gilt für alle Verse.</p><p><button class="knopf still" id="off">Alle Aufnahmen offline speichern</button></p></section></div>`, '#2f6f73');
+  $('#off').onclick = e => alleSpeichern(e.target, ['stille-48', 'gong-48', ...beideSpuren(WEISHEITEN.map(c => 'weisheit-' + c.id))]);
 };
 /* gezeichnete Bilder: im DOM liegen nur das aktuelle und seine Nachbarn, in der Übersicht stehen sie als Bilddateien */
 const tkBild = c => THANGKA.bild(c.id, c.ring, c.alt), tkUrl = new Map();
@@ -586,7 +589,7 @@ S.mantras = nr => {
   document.title = 'Mantras aus Tibet | Buddhismus verstehen'; if (nr && MANTRAS[nr - 1]) return chant(nr - 1, TIBET);
   setze(`<div class="breit"><header class="tkkopf"><div class="tkhalt">${tkBild(MANTRAS[0])}</div><div><div class="deva"><span lang="bo">${MANTRAS[0].ring}</span></div><h1 tabindex="-1">Mantras aus Tibet</h1><p class="lead">${MANTRAS.length} berühmte Mantras und Gebete zum Chanten. Jedes hat ein bewegtes Bild, eine Übersetzung, seine Bedeutung und ein inneres Bild für die Vorstellung.</p><p class="reihe"><a class="knopf" href="#/mantras/1">Mit Oṁ maṇi padme hūṁ beginnen</a><a href="#/chanten">Zu den Pali-Versen</a></p></div></header>
     ${MANTRAGRUPPEN.map(([g, n]) => `<section class="mgr"><h2>${n}</h2><div class="tkraster">${MANTRAS.map((c, i) => [c, i]).filter(([c]) => c.g === g).map(([c, i]) => `<a class="tkk" href="#/mantras/${i + 1}"><img data-i="${i}" alt="" width="600" height="600"><span><b lang="${c.lg}">${c.titel}</b><span class="klein">${c.de}</span></span></a>`).join('')}</div></section>`).join('')}
-    <section class="mgr spalte" style="margin-inline:0"><h2>So chantest du mit innerem Bild</h2><p>Schau das Bild ein paar Atemzüge lang an. Dann schließ die Augen und lass es vor dir entstehen, erst nur das Licht, dann die Farben. Es muss nicht scharf sein. Sprich das Mantra dazu, und lass das Bild am Ende in Licht zerfließen.</p><p>In Tibet gibt traditionell ein Lehrer ein Mantra weiter. Für die vollständige tantrische Praxis braucht es dort eine Einweihung. Hier lernst du die Mantras kennen und kannst sie mit guter Absicht sprechen.</p><p class="klein">Die Stimme ist am Computer erzeugt und spricht die Mantras, sie singt nicht. Sanskrit-Mantras hörst du in Sanskrit-Aussprache. Die tibetischen Gebete spricht dieselbe indische Stimme nach Lautschrift, das ist eine Annäherung. Übersetzungen, Erklärungen und Bilder sind für diesen Kurs entstanden.</p><p><button class="knopf still" id="off">Alle Aufnahmen offline speichern</button></p></section></div>`, '#8c1f34');
+    <section class="mgr spalte" style="margin-inline:0"><h2>So chantest du mit innerem Bild</h2><p>Schau das Bild ein paar Atemzüge lang an. Dann schließ die Augen und lass es vor dir entstehen, erst nur das Licht, dann die Farben. Es muss nicht scharf sein. Sprich das Mantra dazu, und lass das Bild am Ende in Licht zerfließen.</p><p>In Tibet gibt traditionell ein Lehrer ein Mantra weiter. Für die vollständige tantrische Praxis braucht es dort eine Einweihung. Hier lernst du die Mantras kennen und kannst sie mit guter Absicht sprechen.</p><p class="klein">Die Stimme ist am Computer erzeugt und spricht die Mantras, sie singt nicht. Sanskrit-Mantras hörst du in Sanskrit-Aussprache. Die tibetischen Gebete spricht dieselbe indische Stimme nach Lautschrift, das ist eine Annäherung. Übersetzungen, Erklärungen und Bilder sind für diesen Kurs entstanden.</p><p>Oben in der Leiste stellst du die Stimme um: <b>Orig</b> spricht das Original, <b>DE</b> die deutsche Übersetzung. Das gilt für alle Verse.</p><p><button class="knopf still" id="off">Alle Aufnahmen offline speichern</button></p></section></div>`, '#8c1f34');
   $('.tkkopf .tk').classList.add('lebt');
   const io = new IntersectionObserver(es => es.forEach(e => {
     if (!e.isIntersecting) return; io.unobserve(e.target); const c = MANTRAS[e.target.dataset.i];
@@ -594,7 +597,7 @@ S.mantras = nr => {
     e.target.src = tkUrl.get(c.id);
   }), { rootMargin: '300px' });
   $$('.tkk img').forEach(b => io.observe(b));
-  $('#off').onclick = e => alleSpeichern(e.target, ['stille-48', 'gong-48', ...MANTRAS.map(c => 'mantra-' + c.id)]);
+  $('#off').onclick = e => alleSpeichern(e.target, ['stille-48', 'gong-48', ...beideSpuren(MANTRAS.map(c => 'mantra-' + c.id))]);
 };
 const PALI = { L: CHANTS, G: CHANTGRUPPEN, pfad: '#/chanten', vor: 'chant-', lang: 'pi', farbe: '#8a3f5c', art: 'Pali-Rezitation' }, BHAKTI = { L: KRISHNA, G: KRISHNAGRUPPEN, pfad: '#/krishna', vor: 'krishna-', lang: 'sa', farbe: '#a35a12', art: 'Hare-Krishna-Vers' }, WORTE = { L: WEISHEITEN, G: WEISHEITSGRUPPEN, pfad: '#/weisheiten', vor: 'weisheit-', lang: 'de', farbe: '#2f6f73', art: 'Weisheit zum Chanten' }, TIBET = { L: MANTRAS, G: MANTRAGRUPPEN, pfad: '#/mantras', vor: 'mantra-', lang: 'sa', farbe: '#8c1f34', art: 'Mantra' };
 function chant(start, V) {
@@ -603,7 +606,7 @@ function chant(start, V) {
     <div class="cspiel"><button class="cplay" aria-label="Abspielen"><svg viewBox="-96 -96 192 192" aria-hidden="true"><g class="cperlen"></g><circle r="62" fill="var(--hue)"/><path class="ic" d="M-16,-26L30,0L-16,26Z" fill="#fff"/></svg></button><div><div class="reihe" role="group" aria-label="Wiederholungen">${(c.mal > 3 && V !== PALI ? [1, 9, 27, 108] : [1, 3, 9, 27]).map(n => `<button class="chip" data-n="${n}" aria-pressed="${n === (c.mal || 1)}">${n}×</button>`).join('')}</div><button class="chip" data-tempo aria-pressed="false">Langsam zum Mitsprechen</button></div></div>
     <ol class="czeilen">${c.z.map((z, j) => `<li><button data-z="${j}">${z[2] ? `<span class="dv" lang="${tk ? 'bo' : 'sa'}">${z[2]}</span>` : ''}<span class="pi" lang="${spr(c)}">${z[0]}</span>${z[1] ? `<span class="dt">${z[1]}</span>` : ''}</button></li>`).join('')}</ol>${tk ? `<section class="tktext"><h3>Bedeutung</h3><p>${c.bed}</p>${c.aus ? `<p>In Tibet klingt es ungefähr so: <i>${c.aus}</i></p>` : ''}<h3>Inneres Bild</h3><p>${c.bild}</p></section>` : ''}<p class="klein">Tippe auf eine Zeile, um nur sie zu hören.${c.quelle ? ` Quelle: ${c.quelle}.` : ' Für diesen Kurs geschrieben.'}</p></div>`), { farbe: V.farbe, start, pfad: V.pfad, voll: true, immer: true, zurueck: V.pfad, name: 'Rezitation' });
   $$('.chant').forEach((el, i) => {
-    const c = L[i], id = V.vor + c.id, Z = ZEITEN[id], zl = $$('[data-z]', el), ic = $('.ic', el), P = $('.cplay', el); let n = c.mal || 1, runde = 0, an = false, akt = -1, ich = null;
+    const c = L[i]; let id = sprechId(V.vor + c.id), Z = ZEITEN[id]; const zl = $$('[data-z]', el), ic = $('.ic', el), P = $('.cplay', el); let n = c.mal || 1, runde = 0, an = false, akt = -1, ich = null;
     const perlen = () => { $('.cperlen', el).innerHTML = perlenkranz(n); mal(); }, mal = () => $$('.cp', el).forEach((p, k) => p.classList.toggle('voll', k < runde));
     const zeile = j => { if (j === akt) return; akt = j; zl.forEach((b, k) => b.classList.toggle('an', k === j)); if (j >= 0) { const r = zl[j].getBoundingClientRect(), s = el.parentElement.getBoundingClientRect(); if (r.bottom > s.bottom - 30 || r.top < s.top + 10) zl[j].scrollIntoView({ block: 'center', behavior: ruhig.matches ? 'auto' : 'smooth' }); } };
     const zeig = () => { el.classList.toggle('spielt', an); ic.setAttribute('d', an ? 'M-20,-24H-6V24H-20ZM6,-24H20V24H6Z' : 'M-16,-26L30,0L-16,26Z'); P.setAttribute('aria-label', an ? 'Anhalten' : 'Abspielen'); };
@@ -612,14 +615,18 @@ function chant(start, V) {
     const los = async () => {
       an = true; zeig(); halt(); const nr = spielNr;
       try {
-        const q = await rahmen(id), k = q.rate / 1000, [st, go] = await Promise.all([`stille-${k}`, `gong-${k}`].map(rahmen)); if (nr !== spielNr) return;
+        const ZT = Z, q = await rahmen(id), k = q.rate / 1000, [st, go] = await Promise.all([`stille-${k}`, `gong-${k}`].map(rahmen)); if (nr !== spielNr) return;
         const B = spurBau(st), R = Math.round((q.n * q.d + .9) / q.d) * q.d; for (let j = 0; j < n; j++) { B.dazu(q); B.bis((j + 1) * R); } if (z.ton) B.dazu(go);
         const takt = t => {
           const r = Math.floor(t / R + 1e-6), u = t - r * R, voll = Math.min(n, r + (u > q.n * q.d - .1 ? 1 : 0)); if (voll !== runde) { if (voll > runde) summ(12); runde = voll; mal(); }
-          zeile(r < n ? Z.findIndex(x => u >= x[0] - .1 && u <= x[1] + .25) : -1); if (runde >= n && an) aus();
+          zeile(r < n ? ZT.findIndex(x => u >= x[0] - .1 && u <= x[1] + .25) : -1); if (runde >= n && an) aus();
         };
-        ich = { url: B.url(), titel: c.titel, art: V.art, tempo, von: runde * R, takt, stand: x => { if (runde < n) { an = x; zeig(); } }, ende: aus }; await spielLang(ich);
+        ich = { url: B.url(), titel: id.endsWith('-de') ? c.de : c.titel, art: V.art + (id.endsWith('-de') ? ' auf Deutsch' : ''), tempo, von: runde * R, takt, stand: x => { if (runde < n) { an = x; zeig(); } }, ende: aus }; await spielLang(ich);
       } catch (e) { if (nr !== spielNr && lang !== ich) return; halt(); aus(); toast('Ton konnte nicht geladen werden'); }
+    };
+    el.sprache = () => {
+      const neu = sprechId(V.vor + c.id); if (neu === id) return; const lief = an, meins = lief || akt >= 0 || (ich && lang === ich);
+      if (meins) { halt(); aus(); } ich = null; id = neu; Z = ZEITEN[id]; if (lief && runde < n) los();
     };
     P.onclick = () => { if (an) { if (ich && lang === ich) stimmeEl.pause(); else { halt(); aus(); } } else if (ich && lang === ich && runde < n) stimmeEl.play(); else { if (runde >= n) runde = 0; mal(); los(); } };
     zl.forEach((b, j) => b.onclick = () => { an = false; zeig(); spiel(id, Z[j][0], Z[j][1] + .15, { tempo, zeit: () => zeile(j), ende: () => zeile(-1) }).catch(() => toast('Ton konnte nicht geladen werden')); });
@@ -627,7 +634,8 @@ function chant(start, V) {
     $('[data-tempo]', el).onclick = () => { tempo = tempo === 1 ? .72 : 1; stimmeEl.playbackRate = tempo; $$('[data-tempo]').forEach(b => b.setAttribute('aria-pressed', tempo !== 1)); }; perlen();
   });
   const malen = i => tk && $$('.tkhalt').forEach((h, k) => { if (Math.abs(k - i) > 1) h.innerHTML = ''; else if (!h.firstChild) h.innerHTML = tkBild(L[k]); h.firstChild?.classList.toggle('lebt', k === i); }); malen(start);
-  const laden = i => lade(V.vor + L[i].id).catch(() => {}); laden(start);
+  const laden = i => lade(sprechId(V.vor + L[i].id)).catch(() => {}); laden(start);
+  sprachWechsel = () => { if (!$('.chant')) return; $$('.chant').forEach(e => e.sprache()); laden(d.i); };
   d.bei = i => { halt(); $$('.chant').forEach(e => e.aus()); malen(i); laden(i); };
 }
 
@@ -684,10 +692,15 @@ function surprise() {
   d.onclick = e => { if (e.target.closest('a')) weg(); }; $('.dkn', d).onclick = weg; $('.knopf', d).onclick = () => { b.geh(b.i + 1); summ(10); }; $('.knopf', d).focus({ preventScroll: true });
   d.onkeydown = e => { if (e.key === 'Escape') weg(); if (e.key === 'ArrowRight') b.geh(b.i + 1); if (e.key === 'ArrowLeft') b.geh(b.i - 1); };
 }
-$('#ueb').innerHTML = `<svg viewBox="-92 -100 184 122" aria-hidden="true">${ART.lotus()}</svg>Surprise`; $('#ueb').onclick = surprise;
+$('#ueb').innerHTML = `<svg viewBox="-92 -100 184 122" aria-hidden="true">${ART.lotus()}</svg><span>Surprise</span>`; $('#ueb').onclick = surprise;
 
 $('.kopf a').innerHTML = `${rad('var(--safran)')}<span>Buddhismus<i> verstehen</i></span>`;
 $('#hell').onclick = () => { z.licht = document.documentElement.dataset.licht === 'dunkel' ? 'hell' : 'dunkel'; sichern(); licht(); };
+
+/* ---------- Gesprochene Sprache: Original oder Deutsch ---------- */
+const sprZeig = () => { const de = z.sprache === 'de'; document.documentElement.dataset.sprache = de ? 'de' : 'orig'; $('#spr').setAttribute('aria-checked', de); };
+$('#spr').innerHTML = '<span aria-hidden="true">Orig</span><i aria-hidden="true"></i><span aria-hidden="true">DE</span>';
+$('#spr').onclick = () => { z.sprache = z.sprache === 'de' ? 'orig' : 'de'; sichern(); sprZeig(); summ(10); toast(z.sprache === 'de' ? 'Verse werden auf Deutsch gesprochen' : 'Verse werden im Original gesprochen'); sprachWechsel && sprachWechsel(); }; sprZeig();
 
 /* ---------- Vollbild ---------- */
 const vb = $('#voll'), vbIst = () => document.fullscreenElement || document.webkitFullscreenElement;

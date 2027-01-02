@@ -16,6 +16,8 @@ Live: https://vier-edle-wahrheiten.vercel.app
 - **Gelassenheit:** Übungen für den Umgang mit schwierigen Menschen
 - **Üben:** 127 Weisheitskarten (gemischt oder der Reihe nach), gemischte Fragen, eigene Notizen
 
+**Gesprochene Sprache:** Der Kippschalter „Orig – DE“ in der Kopfleiste stellt alle gesprochenen Verse zwischen Original und deutscher Übersetzung um (`z.sprache`). Zu jeder fremdsprachigen Aufnahme `audio/<id>.mp3` gehört `audio/<id>-de.mp3` mit eigenen Zeitmarken `<id>-de`. Verse, die schon deutsch sind, haben keine zweite Aufnahme. Silben ohne wörtliche Übersetzung werden als Silben gesprochen.
+
 ## Aufbau
 
 Statische Seite ohne Build-Schritt und ohne externe Abhängigkeiten.
@@ -34,7 +36,7 @@ Statische Seite ohne Build-Schritt und ohne externe Abhängigkeiten.
 | `css/style.css` | Gestaltung |
 | `sw.js` | Offline-Betrieb; bei neuen Dateien die Liste ergänzen |
 
-Eine Sitzung wird im Browser zu einer einzigen Tonspur zusammengesetzt (`spurBau` in `js/app.js`), damit sie im Hintergrund weiterläuft. Dafür müssen `med-`, `krishna-`, `weisheit-`, `mantra-`, `stille-48` und `gong-48` dasselbe Format haben: MP3, 48 kHz, mono, 64 kbit/s konstant, ohne Bit-Reservoir.
+Eine Sitzung wird im Browser zu einer einzigen Tonspur zusammengesetzt (`spurBau` in `js/app.js`), damit sie im Hintergrund weiterläuft. Dafür müssen `med-`, `krishna-`, `weisheit-`, `mantra-`, alle `-de`-Aufnahmen, `stille-48` und `gong-48` dasselbe Format haben: MP3, 48 kHz, mono, 64 kbit/s konstant, ohne Bit-Reservoir.
 
 Lokal starten: `python3 -m http.server`
 
@@ -42,4 +44,4 @@ Fortschritt und Notizen werden ausschließlich im Browser gespeichert (`localSto
 
 Schriften: Yatra One, Alegreya und Alegreya Sans, alle unter der SIL Open Font License. Tibetisch: „Kurs Tibet“, eine verkleinerte und deshalb umbenannte Fassung von Jomolhari (`fonts/OFL-Jomolhari.txt`). Neue tibetische Zeichen brauchen eine neu erzeugte Schriftdatei.
 
-Stimmen: computererzeugt. Meditationen mit ElevenLabs (Modell Eleven v4, Stimme „Ela“), Sanskrit und Tibetisch ebenfalls mit ElevenLabs (Stimme „Hari Kavi“, Tibetisch nach Lautschrift), Pali mit Kokoro 82M (Apache 2.0). Die Pali-Aussprache ist eine Annäherung über eine Hindi-Stimme. Kanonische Pali-Texte wurden mit der Mahāsaṅgīti-Ausgabe auf SuttaCentral abgeglichen.
+Stimmen: computererzeugt. Meditationen und deutsche Übersetzungen der Verse mit ElevenLabs (Modell Eleven v4, Stimme „Ela“), Sanskrit und Tibetisch ebenfalls mit ElevenLabs (Stimme „Hari Kavi“, Tibetisch nach Lautschrift), Pali mit Kokoro 82M (Apache 2.0). Ausnahme: Zwölf deutsche Übersetzungen der Hare-Krishna-Verse (krishnaya, govinda, pancatattva, wetter, ozean, flamme, zurueck, sorge, freund, blatt, ueberall, gras) spricht vorläufig die freie Stimme „Thorsten“ (Piper). Die Pali-Aussprache ist eine Annäherung über eine Hindi-Stimme. Kanonische Pali-Texte wurden mit der Mahāsaṅgīti-Ausgabe auf SuttaCentral abgeglichen.
