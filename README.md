@@ -39,10 +39,12 @@ Eine Sitzung wird im Browser zu einer einzigen Tonspur zusammengesetzt (`spurBau
 
 Deutsch ist der Grundtext. Die Wörterbücher `js/en-*.js` ordnen jedem deutschen Wortlaut die Übersetzung zu: Inhalte werden beim Start ersetzt, feste Texte in `js/app.js` stehen in `tr('…')` oder `` tr`…` ``. Wer einen deutschen Text ändert, ändert den Eintrag im Wörterbuch mit, sonst erscheint dort wieder Deutsch. Gesprochen wird nur auf Deutsch und im Original.
 
+Chrome darf die Seite nicht selbst übersetzen (`notranslate` in `index.html`), sonst macht es aus der englischen Fassung wieder Deutsch.
+
 Lokal starten: `python3 -m http.server`
 
 Fortschritt und Notizen werden ausschließlich im Browser gespeichert (`localStorage`).
 
 Schriften: Yatra One, Alegreya und Alegreya Sans, alle unter der SIL Open Font License. Tibetisch: „Kurs Tibet“, eine verkleinerte und deshalb umbenannte Fassung von Jomolhari (`fonts/OFL-Jomolhari.txt`). Neue tibetische Zeichen brauchen eine neu erzeugte Schriftdatei.
 
-Stimmen: computererzeugt. Meditationen mit ElevenLabs (Modell Eleven v4, Stimme „Ela“), Sanskrit und Tibetisch ebenfalls mit ElevenLabs (Stimme „Hari Kavi“, Tibetisch nach Lautschrift), Pali mit Kokoro 82M (Apache 2.0). Die deutschen Übersetzungen der Chants (Dateien mit Endung `-de`) spricht ebenfalls „Ela“; der Schalter „Orig – DE“ in der Kopfzeile wählt zwischen beiden. Die Pali-Aussprache ist eine Annäherung über eine Hindi-Stimme. Kanonische Pali-Texte wurden mit der Mahāsaṅgīti-Ausgabe auf SuttaCentral abgeglichen.
+Stimmen: computererzeugt. Meditationen mit ElevenLabs (Modell Eleven v4, Stimme „Ela“), Sanskrit und Tibetisch ebenfalls mit ElevenLabs (Stimme „Hari Kavi“, Tibetisch nach Lautschrift), Pali mit Kokoro 82M (Apache 2.0). Die deutschen Übersetzungen der Chants (Dateien mit Endung `-de`) spricht ebenfalls „Ela“; „Audiosprache“ unter Menü, Einstellungen wählt zwischen beiden. Die Pali-Aussprache ist eine Annäherung über eine Hindi-Stimme. Kanonische Pali-Texte wurden mit der Mahāsaṅgīti-Ausgabe auf SuttaCentral abgeglichen.
