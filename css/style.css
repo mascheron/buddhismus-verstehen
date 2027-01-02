@@ -68,7 +68,7 @@ table{width:100%;border-collapse:collapse;font-size:1.08rem}th,td{text-align:lef
 #voll,#hell{width:44px;height:44px;display:grid;place-items:center;color:var(--tinte)}#voll[hidden]{display:none}#voll svg,#hell svg{width:23px}
 body{--kopfh:calc(54px + env(safe-area-inset-top));padding-top:var(--kopfh)}
 @keyframes schaukeln{0%,86%,100%{transform:none}90%{transform:rotate(-16deg) scale(1.15)}95%{transform:rotate(14deg) scale(1.15)}}
-@media(min-width:1100px){body{padding-top:0}.kopf{left:auto;height:var(--navh);background:none;border:0;padding:0 18px 0 0}.kopf a{display:none}.nav{padding-right:384px!important}.leiste{z-index:40}}
+@media(min-width:1100px){body{padding-top:0}.kopf{left:auto;height:var(--navh);background:none;border:0;padding:0 18px 0 0}.kopf a{display:none}.nav{padding-right:362px!important}.leiste{z-index:40}}
 .fest.fund{padding:0;grid-template-rows:auto 1fr auto;grid-template-columns:100%;place-items:stretch;overflow:hidden}
 .fkopf{display:flex;justify-content:flex-end;padding:max(8px,env(safe-area-inset-top)) 10px 0}.fkopf .dkn{color:#fff8e9}
 .fund .slb{align-items:stretch}.fund .sl{display:grid;place-items:center;padding:6px 20px;overflow-y:auto}
@@ -377,12 +377,13 @@ main{padding-bottom:56px}
 .tk-loes{animation:tkloes 7s ease-in infinite}@keyframes tkloes{0%,55%{transform:none;opacity:1}88%{transform:translateY(90px);opacity:1}100%{transform:translateY(100px);opacity:0}}
 .tk-boot{transform-box:fill-box;transform-origin:50% 90%;animation:tkboot 6s ease-in-out infinite}@keyframes tkboot{0%,100%{transform:rotate(-2.5deg)}50%{transform:rotate(2.5deg) translateY(-4px)}}
 .tk-herz{transform-box:fill-box;transform-origin:center;animation:tkherz 3s ease-in-out infinite}@keyframes tkherz{30%{transform:scale(1.16)}}
-
-/* Kippschalter für die gesprochene Sprache */
-#spr{display:flex;align-items:center;gap:6px;height:44px;padding:0 4px;font:700 .95rem var(--ui);color:var(--tinte);white-space:nowrap}
-#spr span{opacity:.62;transition:opacity .2s}#spr[aria-checked=false] span:first-child,#spr[aria-checked=true] span:last-child{opacity:1}
-#spr i{position:relative;width:42px;height:24px;border-radius:99px;background:color-mix(in srgb,var(--tinte) 55%,transparent);transition:background .2s}#spr i::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .22s cubic-bezier(.3,1.4,.5,1)}
-#spr[aria-checked=true] i{background:#b9506a}#spr[aria-checked=true] i::after{transform:translateX(18px)}
-@media(max-width:519px){#ueb{padding:0 6px}#ueb span{display:none}.kopf{gap:4px}}@media(max-width:359px){#voll{display:none}}
-[data-sprache=de] .czeilen .pi:not(:last-child){font-weight:400;font-size:1.08rem;color:var(--leise)}[data-sprache=de] .czeilen .dt{font:600 1.3rem/1.35 var(--lese);color:inherit}
-@media(max-width:479px){.kopf a span{display:none}}@media(min-width:480px) and (max-width:679px){.kopf a i{display:none}}@media(min-width:1100px) and (max-width:1319px){.nav .marke{font-size:1.2rem!important;white-space:nowrap}}
+/* Kippschalter Orig / DE: gilt für alle gesprochenen Chants */
+#ton{position:relative;display:grid;grid-template-columns:1fr 1fr;align-items:center;width:92px;height:44px;padding:0 4px;font:700 .92rem var(--ui);color:var(--leise);isolation:isolate}
+#ton::before{content:"";position:absolute;z-index:-2;inset:5px 0;border-radius:99px;background:color-mix(in srgb,var(--tinte) 12%,var(--flaeche))}
+#ton::after{content:"";position:absolute;z-index:-1;left:3px;top:8px;width:43px;height:28px;border-radius:99px;background:var(--robe);transition:transform .35s cubic-bezier(.3,1.5,.5,1)}
+#ton[aria-checked=true]::after{transform:translateX(43px)}
+#ton span{text-align:center;transition:color .2s}#ton[aria-checked=false] span:first-child,#ton[aria-checked=true] span:last-child{color:var(--robe-auf)}
+:root[data-ton=de] .czeilen .pi:has(+.dt){font-weight:400;font-size:1.02rem;opacity:.85}:root[data-ton=de] .czeilen .dt{font-size:1.24rem;font-weight:700;line-height:1.4;color:var(--tinte)}
+:root:not([data-ton=de]) .nurorig{display:none}
+@media(max-width:519px){#ueb{font-size:0;gap:0;padding:0 7px}}
+@media(prefers-reduced-motion:reduce){#ton::after{transition:none}}
